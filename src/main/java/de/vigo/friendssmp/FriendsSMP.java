@@ -1,0 +1,169 @@
+package de.vigo.friendssmp;
+
+import de.vigo.friendssmp.arena.ArenaCommand;
+import de.vigo.friendssmp.arena.ArenaManager;
+import de.vigo.friendssmp.auction.AuctionCommand;
+import de.vigo.friendssmp.auction.AuctionGUIListener;
+import de.vigo.friendssmp.auction.AuctionManager;
+import de.vigo.friendssmp.death.DeathListener;
+import de.vigo.friendssmp.end.EndLockListener;
+import de.vigo.friendssmp.end.EndLockManager;
+import de.vigo.friendssmp.end.EndToggleCommand;
+import de.vigo.friendssmp.grave.GraveListener;
+import de.vigo.friendssmp.grave.GraveManager;
+import de.vigo.friendssmp.home.HomeCommand;
+import de.vigo.friendssmp.home.HomeManager;
+import de.vigo.friendssmp.sleep.SleepListener;
+import de.vigo.friendssmp.stats.StatsCommand;
+import de.vigo.friendssmp.stats.StatsListener;
+import de.vigo.friendssmp.stats.StatsManager;
+import de.vigo.friendssmp.teleport.TpaCommand;
+import de.vigo.friendssmp.teleport.TpaManager;
+import de.vigo.friendssmp.util.Msg;
+import de.vigo.friendssmp.util.WarmupManager;
+import de.vigo.friendssmp.world.LobbyListener;
+import de.vigo.friendssmp.world.SpawnCommand;
+import de.vigo.friendssmp.world.SpawnManager;
+import de.vigo.friendssmp.world.WildCommand;
+import org.bukkit.GameRule;
+import org.bukkit.World;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class FriendsSMP extends JavaPlugin {
+
+    private AuctionManager auction;
+    private HomeManager homes;
+    private SpawnManager spawn;
+    private ArenaManager arena;
+    private GraveManager graves;
+    private EndLockManager endLock;
+    private StatsManager stats;
+    private WarmupManager warmup;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        Msg.setPrefix(getConfig().getString("prefix", "<gray>"));
+
+        int warmupSeconds = getConfig().getInt("teleport.warmup-seconds", 3);
+        int expireSeconds = getConfig().getInt("teleport.request-expire-seconds", 60);
+        String survivalWorld = getConfig().getString("worlds.survival", "world");
+
+        // --- Manager ---
+        this.warmup = new WarmupManager(this);
+        this.auction = new AuctionManager(this);
+        this.homes = new HomeManager(this, warmup, getConfig().getInt("homes.max-per-player", 3), warmupSeconds);
+        this.spawn = new SpawnManager(this, getConfig().getDouble("lobby.protection-radius", 30));
+        this.arena = new ArenaManager(this);
+        this.graves = new GraveManager(this, getConfig().getLong("grave.public-after-seconds", 1800));
+        this.endLock = new EndLockManager(this, getConfig().getInt("end.lock-days", 60),
+                getConfig().getString("end.unlock-date", ""));
+        this.stats = new StatsManager(this, getConfig().getInt("stats.top-count", 10),
+                getConfig().getInt("stats.update-seconds", 60));
+
+        TpaManager tpa = new TpaManager(this, warmup, expireSeconds, warmupSeconds);
+
+        // --- Listener ---
+        getServer().getPluginManager().registerEvents(warmup, this);
+        getServer().getPluginManager().registerEvents(new AuctionGUIListener(auction), this);
+        getServer().getPluginManager().registerEvents(new LobbyListener(spawn), this);
+        getServer().getPluginManager().registerEvents(
+                new DeathListener(arena, graves, spawn,
+                        getConfig().getBoolean("grave.drop-head-on-pvp", true),
+                        getConfig().getBoolean("arena.keep-inventory", true)), this);
+        getServer().getPluginManager().registerEvents(new GraveListener(graves), this);
+        getServer().getPluginManager().registerEvents(
+                new SleepListener(this, getConfig().getInt("sleep.skip-delay-seconds", 3)), this);
+        getServer().getPluginManager().registerEvents(new EndLockListener(endLock), this);
+        getServer().getPluginManager().registerEvents(new StatsListener(stats), this);
+
+        // --- Commands ---
+        AuctionCommand auctionCommand = new AuctionCommand(auction);
+        setCommand("tauschen", auctionCommand, auctionCommand);
+
+        TpaCommand tpaCommand = new TpaCommand(tpa);
+        setCommand("tpa", tpaCommand, tpaCommand);
+        setCommand("tpahere", tpaCommand, tpaCommand);
+        setCommand("tpaccept", tpaCommand, null);
+        setCommand("tpdeny", tpaCommand, null);
+
+        HomeCommand homeCommand = new HomeCommand(homes);
+        setCommand("sethome", homeCommand, homeCommand);
+        setCommand("home", homeCommand, homeCommand);
+        setCommand("delhome", homeCommand, homeCommand);
+
+        SpawnCommand spawnCommand = new SpawnCommand(spawn);
+        setCommand("setlobby", spawnCommand, null);
+        setCommand("lobby", spawnCommand, null);
+
+        setCommand("wild", new WildCommand(survivalWorld,
+                getConfig().getInt("wild.max-radius", 5000),
+                getConfig().getInt("wild.cooldown-seconds", 120),
+                getConfig().getInt("wild.min-y", 60)), null);
+
+        ArenaCommand arenaCommand = new ArenaCommand(arena);
+        setCommand("arena", arenaCommand, null);
+        setCommand("setarena1", arenaCommand, null);
+        setCommand("setarena2", arenaCommand, null);
+        setCommand("setarenalobby", arenaCommand, null);
+
+        StatsCommand statsCommand = new StatsCommand(stats);
+        setCommand("setstats", statsCommand, statsCommand);
+
+        setCommand("endtoggle", new EndToggleCommand(endLock), null);
+
+        // --- Gamerule fuer 1-Spieler-Schlaf (eigene Logik uebernimmt das Ueberspringen) ---
+        World world = getServer().getWorld(survivalWorld);
+        if (world != null) {
+            world.setGameRule(GameRule.PLAYERS_SLEEPING_PERCENTAGE, 101);
+        }
+
+        stats.start();
+        getLogger().info("FriendsSMP aktiviert.");
+    }
+
+    @Override
+    public void onDisable() {
+        if (warmup != null) {
+            warmup.shutdown();
+        }
+        if (auction != null) {
+            auction.saveAll();
+        }
+        if (homes != null) {
+            homes.save();
+        }
+        if (spawn != null) {
+            spawn.save();
+        }
+        if (arena != null) {
+            arena.save();
+        }
+        if (graves != null) {
+            graves.save();
+        }
+        if (endLock != null) {
+            endLock.save();
+        }
+        if (stats != null) {
+            stats.stop();
+            stats.save();
+        }
+        getLogger().info("FriendsSMP deaktiviert.");
+    }
+
+    private void setCommand(String name, CommandExecutor executor, TabCompleter tab) {
+        PluginCommand command = getCommand(name);
+        if (command == null) {
+            getLogger().warning("Command '" + name + "' fehlt in der plugin.yml!");
+            return;
+        }
+        command.setExecutor(executor);
+        if (tab != null) {
+            command.setTabCompleter(tab);
+        }
+    }
+}

@@ -1,0 +1,118 @@
+package de.vigo.friendssmp.death;
+
+import de.vigo.friendssmp.arena.ArenaManager;
+import de.vigo.friendssmp.grave.Grave;
+import de.vigo.friendssmp.grave.GraveManager;
+import de.vigo.friendssmp.util.Msg;
+import de.vigo.friendssmp.world.SpawnManager;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.SkullMeta;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+public class DeathListener implements Listener {
+
+    private final ArenaManager arena;
+    private final GraveManager graves;
+    private final SpawnManager spawn;
+    private final boolean dropHeadOnPvp;
+    private final boolean arenaKeepInventory;
+
+    private final Set<java.util.UUID> arenaDeaths = new HashSet<>();
+
+    public DeathListener(ArenaManager arena, GraveManager graves, SpawnManager spawn,
+                         boolean dropHeadOnPvp, boolean arenaKeepInventory) {
+        this.arena = arena;
+        this.graves = graves;
+        this.spawn = spawn;
+        this.dropHeadOnPvp = dropHeadOnPvp;
+        this.arenaKeepInventory = arenaKeepInventory;
+    }
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent event) {
+        Player victim = event.getEntity();
+        Location deathLoc = victim.getLocation();
+
+        // --- Arena: kein Grab, kein Kopf, Respawn in der Lobby ---
+        if (arena.isInArena(deathLoc)) {
+            if (arenaKeepInventory) {
+                // Keine Item-/XP-Verluste
+                event.setKeepInventory(true);
+                event.getDrops().clear();
+                event.setKeepLevel(true);
+                event.setDroppedExp(0);
+            }
+            // sonst: Items/XP droppen ganz normal (Vanilla) in der Arena
+            arenaDeaths.add(victim.getUniqueId());
+            return;
+        }
+
+        // --- Normale Welt: Grab erstellen ---
+        List<ItemStack> drops = new ArrayList<>(event.getDrops());
+        int xp = event.getDroppedExp();
+        event.getDrops().clear();
+        event.setDroppedExp(0);
+
+        Grave grave = graves.createGrave(victim, deathLoc, drops, xp);
+        if (grave == null) {
+            // Fallback: normal droppen, falls kein Grab moeglich war
+            for (ItemStack item : drops) {
+                if (item != null && !item.getType().isAir() && deathLoc.getWorld() != null) {
+                    deathLoc.getWorld().dropItemNaturally(deathLoc, item);
+                }
+            }
+        } else {
+            Msg.send(victim, "<gray>Deine Items liegen in deinem Grab bei <white>"
+                    + deathLoc.getBlockX() + ", " + deathLoc.getBlockY() + ", " + deathLoc.getBlockZ() + "<gray>.");
+        }
+
+        // --- Spielerkopf bei PvP ---
+        Player killer = victim.getKiller();
+        if (dropHeadOnPvp && killer != null && !killer.getUniqueId().equals(victim.getUniqueId())
+                && deathLoc.getWorld() != null) {
+            deathLoc.getWorld().dropItemNaturally(deathLoc, buildHead(victim, killer.getName()));
+        }
+    }
+
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent event) {
+        Player player = event.getPlayer();
+        if (arenaDeaths.remove(player.getUniqueId())) {
+            Location lobby = spawn.getLobby();
+            if (lobby == null) {
+                lobby = arena.getArenaSpawn();
+            }
+            if (lobby != null) {
+                event.setRespawnLocation(lobby);
+            }
+        }
+    }
+
+    private ItemStack buildHead(Player victim, String killerName) {
+        ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+        SkullMeta meta = (SkullMeta) head.getItemMeta();
+        meta.setOwningPlayer(victim);
+        meta.displayName(Msg.mm("<!italic><gold>Kopf von " + victim.getName()));
+        String date = new SimpleDateFormat("dd.MM.yyyy").format(new Date());
+        List<Component> lore = new ArrayList<>();
+        lore.add(Msg.mm("<!italic><gray>Besiegt von <white>" + killerName));
+        lore.add(Msg.mm("<!italic><gray>am <white>" + date));
+        meta.lore(lore);
+        head.setItemMeta(meta);
+        return head;
+    }
+}

@@ -1,0 +1,45 @@
+# FriendsSMP
+
+All-in-One SMP- und PvP-Plugin fuer einen privaten Freunde-Server (Paper 26.2, Java 21+, ohne Geld-System).
+
+Die fertige Jar gibt es unter [Releases](../../releases).
+
+```
+INSTALLATION
+------------
+1. FriendsSMP.jar in den Ordner  plugins/  des Paper-Servers legen.
+2. Server neu starten (nicht /reload).
+3. config.yml wird unter  plugins/FriendsSMP/config.yml  erzeugt.
+4. Dich selbst zum Admin machen (Server-Konsole):  op DEIN_NAME
+
+WICHTIGE EINSTELLUNG
+--------------------
+In der config.yml:
+  arena:
+    keep-inventory: true    # true = kein Item-Verlust in der Arena
+                            # false = Items droppen in der Arena normal
+
+BEFEHLE (Auszug)
+----------------
+/tauschen (/trade /ah /shop)   Tauschboerse
+/tauschen erstellen <Mat> <N>  Angebot aus Item in der Hand
+/tpa /tpahere /tpaccept /tpdeny  Teleport-Anfragen
+/sethome /home /delhome        Homes (max. 3)
+/setlobby* /lobby (/spawn)     Lobby/Spawn
+/wild                          zufaelliger sicherer Ort
+/arena                         PvP-Arena betreten
+/setarena1* /setarena2* /setarenalobby*   Arena einrichten
+/setstats <kills|deaths|blocks|playtime>* Statistik-Wand
+/endtoggle*                    End-Sperre manuell schalten
+
+Befehle mit * brauchen die Permission friendssmp.admin (= op).
+
+Die End-Sperre laeuft standardmaessig 60 Tage ab erstem Serverstart
+(in der config.yml unter end: anpassbar).
+```
+
+## Selbst bauen
+
+    mvn package
+
+Die Jar liegt danach in `target/FriendsSMP.jar`.

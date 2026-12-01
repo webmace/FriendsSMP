@@ -1,0 +1,72 @@
+name: FriendsSMP
+version: 1.0.0
+main: de.vigo.friendssmp.FriendsSMP
+api-version: '26.2'
+author: Vigo
+description: All-in-One SMP- und PvP-Plugin fuer einen privaten Freunde-Server (ohne Geld-System).
+
+commands:
+  tauschen:
+    description: Oeffnet die Item-Tauschboerse.
+    usage: /tauschen [erstellen <Material> <Anzahl> | abholen]
+    aliases: [trade, ah, shop]
+  tpa:
+    description: Bittet einen Spieler, sich zu dir teleportieren zu duerfen.
+    usage: /tpa <Spieler>
+  tpahere:
+    description: Bittet einen Spieler, sich zu dir zu teleportieren.
+    usage: /tpahere <Spieler>
+  tpaccept:
+    description: Nimmt eine Teleport-Anfrage an.
+    usage: /tpaccept
+  tpdeny:
+    description: Lehnt eine Teleport-Anfrage ab.
+    usage: /tpdeny
+  sethome:
+    description: Setzt ein Zuhause.
+    usage: /sethome [Name]
+  home:
+    description: Teleportiert dich zu einem Zuhause.
+    usage: /home [Name]
+  delhome:
+    description: Loescht ein Zuhause.
+    usage: /delhome [Name]
+  setlobby:
+    description: Setzt den Lobby-/Spawnpunkt.
+    usage: /setlobby
+    permission: friendssmp.admin
+  lobby:
+    description: Teleportiert dich zur Lobby.
+    usage: /lobby
+    aliases: [spawn]
+  wild:
+    description: Teleportiert dich an einen zufaelligen sicheren Ort.
+    usage: /wild
+  arena:
+    description: Betritt die PvP-Arena.
+    usage: /arena
+  setarena1:
+    description: Setzt die erste Ecke der Arena-Region.
+    usage: /setarena1
+    permission: friendssmp.admin
+  setarena2:
+    description: Setzt die zweite Ecke der Arena-Region.
+    usage: /setarena2
+    permission: friendssmp.admin
+  setarenalobby:
+    description: Setzt den Arena-Spawnpunkt.
+    usage: /setarenalobby
+    permission: friendssmp.admin
+  setstats:
+    description: Erstellt eine Statistik-Wand (Hologramm).
+    usage: /setstats <kills|deaths|blocks|playtime>
+    permission: friendssmp.admin
+  endtoggle:
+    description: Schaltet die End-Sperre manuell frei oder wieder zu.
+    usage: /endtoggle
+    permission: friendssmp.admin
+
+permissions:
+  friendssmp.admin:
+    description: Admin-Rechte fuer FriendsSMP (End-Freischaltung, Lobby/Arena-Setup, Statistik-Waende).
+    default: op

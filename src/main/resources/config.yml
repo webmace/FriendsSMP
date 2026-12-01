@@ -1,0 +1,62 @@
+# ============================================================
+#  FriendsSMP - Konfiguration
+#  Texte nutzen MiniMessage (https://docs.advntr.dev/minimessage/format.html)
+# ============================================================
+
+# Prefix vor Plugin-Nachrichten (MiniMessage).
+prefix: "<gradient:#7C4DFF:#B388FF><bold>FriendsSMP</bold></gradient> <dark_gray>» <gray>"
+
+worlds:
+  # Name der Survival-Hauptwelt (fuer /wild und 1-Spieler-Schlaf).
+  survival: "world"
+
+teleport:
+  # Warmup (Stillstehen) in Sekunden fuer /home und angenommene /tpa.
+  warmup-seconds: 3
+  # Gueltigkeit einer TPA-Anfrage in Sekunden.
+  request-expire-seconds: 60
+
+homes:
+  # Maximale Anzahl Homes pro Spieler.
+  max-per-player: 3
+
+lobby:
+  # Radius (Bloecke) um den Lobby-Punkt, in dem PvP und Block-Abbau
+  # fuer normale Spieler deaktiviert sind.
+  protection-radius: 30
+
+arena:
+  # true  = in der Arena gehen bei Tod KEINE Items/XP verloren (kein Drop).
+  # false = in der Arena droppt man beim Tod ganz normal seine Items/XP.
+  # In beiden Faellen: kein Grab, kein Kopf, Respawn in der Lobby.
+  keep-inventory: true
+
+wild:
+  # Max. Entfernung vom Welt-Zentrum (Bloecke) fuer /wild.
+  max-radius: 5000
+  # Cooldown in Sekunden.
+  cooldown-seconds: 120
+  # Minimale Y-Hoehe, damit kein Ozean/Tief-Spawn gewaehlt wird.
+  min-y: 60
+
+grave:
+  # Nach wie vielen Sekunden darf JEDER (nicht nur der Besitzer) das Grab oeffnen.
+  public-after-seconds: 1800
+  # Laesst den Spielerkopf bei PvP-Toden droppen.
+  drop-head-on-pvp: true
+
+sleep:
+  # Verzoegerung in Sekunden, bevor die Nacht uebersprungen wird.
+  skip-delay-seconds: 3
+
+end:
+  # Sperrdauer in Tagen ab erstem Serverstart (wird genutzt, wenn unlock-date leer ist).
+  lock-days: 60
+  # Optionales festes Freischalt-Datum im Format yyyy-MM-dd HH:mm (ueberschreibt lock-days).
+  unlock-date: ""
+
+stats:
+  # Wie viele Top-Spieler auf den Statistik-Waenden angezeigt werden.
+  top-count: 10
+  # Aktualisierungsintervall der Hologramme in Sekunden.
+  update-seconds: 60
