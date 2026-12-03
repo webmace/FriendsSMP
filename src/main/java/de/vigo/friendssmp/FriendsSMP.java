@@ -98,6 +98,7 @@ public final class FriendsSMP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(
                 new DeathListener(arena, graves, spawn,
                         getConfig().getBoolean("grave.drop-head-on-pvp", true),
+                        getConfig().getDouble("grave.head-drop-chance", 20),
                         getConfig().getBoolean("arena.keep-inventory", true)), this);
         getServer().getPluginManager().registerEvents(new GraveListener(graves), this);
         getServer().getPluginManager().registerEvents(

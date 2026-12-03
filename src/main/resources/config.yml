@@ -40,6 +40,9 @@ grave:
   public-after-seconds: 1800
   # Laesst den Spielerkopf bei PvP-Toden droppen.
   drop-head-on-pvp: true
+  # Chance in Prozent (0-100), dass der Kopf bei einem PvP-Tod wirklich droppt.
+  # Niedrige Werte verhindern, dass man Kopfgeld durch gegenseitiges Toeten farmt.
+  head-drop-chance: 20
 
 sleep:
   # Verzoegerung in Sekunden, bevor die Nacht uebersprungen wird.
@@ -75,7 +78,8 @@ ranks:
   default: { price: 0,    claims: 0, homes: 3 }
   vip:     { price: 1000, claims: 3, homes: 5, icon: EMERALD }
 
-# Kopfgeld auf Spielerkoepfe (Koepfe droppen bei PvP-Toden, siehe grave.drop-head-on-pvp).
+# Kopfgeld auf Spielerkoepfe (Koepfe droppen bei PvP-Toden, siehe grave.drop-head-on-pvp
+# und grave.head-drop-chance).
 # Wert = base-value + Kills * per-kill + Spielstunden * per-playtime-hour.
 # Alle Koepfe haben unterschiedliche Werte (bei Gleichstand +1).
 # Die Werte werden neu berechnet, wenn ein neuer Spieler zum ersten Mal joint
