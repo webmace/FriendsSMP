@@ -9,6 +9,9 @@ import de.vigo.friendssmp.bounty.BountyCalculator;
 import de.vigo.friendssmp.bounty.BountyCommand;
 import de.vigo.friendssmp.bounty.BountyListener;
 import de.vigo.friendssmp.bounty.BountyManager;
+import de.vigo.friendssmp.claim.ClaimCommand;
+import de.vigo.friendssmp.claim.ClaimListener;
+import de.vigo.friendssmp.claim.ClaimManager;
 import de.vigo.friendssmp.death.DeathListener;
 import de.vigo.friendssmp.economy.EconomyListener;
 import de.vigo.friendssmp.economy.EconomyManager;
@@ -45,6 +48,8 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.List;
+
 public final class FriendsSMP extends JavaPlugin {
 
     private AuctionManager auction;
@@ -55,6 +60,7 @@ public final class FriendsSMP extends JavaPlugin {
     private EndLockManager endLock;
     private StatsManager stats;
     private EconomyManager economy;
+    private ClaimManager claims;
     private WarmupManager warmup;
 
     @Override
@@ -88,6 +94,10 @@ public final class FriendsSMP extends JavaPlugin {
                 getConfig().getLong("bounty.per-playtime-hour", 10),
                 getConfig().getString("bounty.top-player", "webmace"),
                 getConfig().getDouble("bounty.top-factor", 1.5)));
+        List<String> claimWorlds = getConfig().isSet("claims.worlds")
+                ? getConfig().getStringList("claims.worlds") : List.of(survivalWorld);
+        this.claims = new ClaimManager(this, ranks, economy, spawn, claimWorlds,
+                getConfig().getInt("claims.max-distance", 8));
 
         TpaManager tpa = new TpaManager(this, warmup, expireSeconds, warmupSeconds);
 
@@ -108,6 +118,7 @@ public final class FriendsSMP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new EconomyListener(economy), this);
         getServer().getPluginManager().registerEvents(new RankGUIListener(ranks), this);
         getServer().getPluginManager().registerEvents(new BountyListener(bounty), this);
+        getServer().getPluginManager().registerEvents(new ClaimListener(claims), this);
 
         // --- Commands ---
         AuctionCommand auctionCommand = new AuctionCommand(auction);
@@ -152,6 +163,9 @@ public final class FriendsSMP extends JavaPlugin {
         BountyCommand bountyCommand = new BountyCommand(bounty, economy);
         setCommand("kopfgeld", bountyCommand, bountyCommand);
 
+        ClaimCommand claimCommand = new ClaimCommand(claims);
+        setCommand("claim", claimCommand, claimCommand);
+
         // Spieler, die beim Laden (z. B. Neustart mit Spielern online) schon da sind
         getServer().getOnlinePlayers().forEach(economy::ensureAccount);
 
@@ -194,6 +208,9 @@ public final class FriendsSMP extends JavaPlugin {
         }
         if (economy != null) {
             economy.save();
+        }
+        if (claims != null) {
+            claims.save();
         }
         getLogger().info("FriendsSMP deaktiviert.");
     }

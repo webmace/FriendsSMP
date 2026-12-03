@@ -38,6 +38,10 @@ BEFEHLE (Auszug)
 /kopfgeld (/bounty /koepfe)    Kopfgeld-Liste aller Spielerkoepfe
 /kopfgeld verkaufen            Kopf(-Stapel) in der Hand verkaufen
 /kopfgeld neuberechnen*        Kopfwerte sofort neu berechnen
+/claim (/claims /gebiet)       Chunk-Karte: claimen und freigeben
+/claim hier | entfernen        aktuellen Chunk claimen / freigeben
+/claim info | liste            Besitzer hier / eigene Chunks
+/claim trust|untrust <Spieler> Freund darf in deinen Claims bauen
 
 Befehle mit * brauchen die Permission friendssmp.admin (= op).
 

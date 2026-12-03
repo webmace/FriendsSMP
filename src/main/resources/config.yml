@@ -92,3 +92,13 @@ bounty:
   top-player: "webmace"
   # ... und mindestens um diesen Faktor mehr wert als der zweitwertvollste.
   top-factor: 1.5
+
+# Chunk-Claims. Wie viele Chunks jemand claimen darf, steht beim Rang (ranks: ... claims:).
+# In geclaimten Chunks duerfen Fremde nicht bauen, abbauen, Eimer benutzen, Kisten oeffnen,
+# Feuer legen oder TNT zuenden; fremdes TNT zerstoert dort keine Bloecke.
+claims:
+  # Welten, in denen geclaimt werden darf. Ohne Eintrag gilt worlds.survival.
+  # worlds:
+  #   - "world"
+  # Max. Entfernung (in Chunks) vom Spieler, in der man ueber die Karte claimen kann.
+  max-distance: 8

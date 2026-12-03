@@ -78,6 +78,10 @@ commands:
     description: Zeigt das Kopfgeld auf Spielerkoepfe oder verkauft den Kopf in der Hand.
     usage: /kopfgeld [verkaufen | neuberechnen]
     aliases: [bounty, koepfe]
+  claim:
+    description: Chunk-Claims - Karte, claimen, freigeben, Freunde vertrauen.
+    usage: /claim [hier|entfernen|info|liste|trust <Spieler>|untrust <Spieler>]
+    aliases: [claims, gebiet]
 
 permissions:
   friendssmp.admin:
