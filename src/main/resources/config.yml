@@ -74,3 +74,17 @@ economy:
 ranks:
   default: { price: 0,    claims: 0, homes: 3 }
   vip:     { price: 1000, claims: 3, homes: 5, icon: EMERALD }
+
+# Kopfgeld auf Spielerkoepfe (Koepfe droppen bei PvP-Toden, siehe grave.drop-head-on-pvp).
+# Wert = base-value + Kills * per-kill + Spielstunden * per-playtime-hour.
+# Alle Koepfe haben unterschiedliche Werte (bei Gleichstand +1).
+# Die Werte werden neu berechnet, wenn ein neuer Spieler zum ersten Mal joint
+# (oder per /kopfgeld neuberechnen). Aenderungen hier wirken erst danach.
+bounty:
+  base-value: 50
+  per-kill: 25
+  per-playtime-hour: 10
+  # Dieser Kopf ist immer der wertvollste ...
+  top-player: "webmace"
+  # ... und mindestens um diesen Faktor mehr wert als der zweitwertvollste.
+  top-factor: 1.5

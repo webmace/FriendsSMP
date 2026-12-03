@@ -74,6 +74,10 @@ commands:
     description: Oeffnet das Menue zum Kaufen von Raengen.
     usage: /rang
     aliases: [raenge, rangshop]
+  kopfgeld:
+    description: Zeigt das Kopfgeld auf Spielerkoepfe oder verkauft den Kopf in der Hand.
+    usage: /kopfgeld [verkaufen | neuberechnen]
+    aliases: [bounty, koepfe]
 
 permissions:
   friendssmp.admin:

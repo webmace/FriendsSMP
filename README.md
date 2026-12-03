@@ -35,6 +35,9 @@ BEFEHLE (Auszug)
 /money <Spieler>*              Kontostand eines Spielers
 /money give|take|set <Spieler> <Betrag>*  Kontostand aendern
 /rang (/raenge /rangshop)      Raenge ansehen und kaufen
+/kopfgeld (/bounty /koepfe)    Kopfgeld-Liste aller Spielerkoepfe
+/kopfgeld verkaufen            Kopf(-Stapel) in der Hand verkaufen
+/kopfgeld neuberechnen*        Kopfwerte sofort neu berechnen
 
 Befehle mit * brauchen die Permission friendssmp.admin (= op).
 

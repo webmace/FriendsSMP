@@ -5,6 +5,10 @@ import de.vigo.friendssmp.arena.ArenaManager;
 import de.vigo.friendssmp.auction.AuctionCommand;
 import de.vigo.friendssmp.auction.AuctionGUIListener;
 import de.vigo.friendssmp.auction.AuctionManager;
+import de.vigo.friendssmp.bounty.BountyCalculator;
+import de.vigo.friendssmp.bounty.BountyCommand;
+import de.vigo.friendssmp.bounty.BountyListener;
+import de.vigo.friendssmp.bounty.BountyManager;
 import de.vigo.friendssmp.death.DeathListener;
 import de.vigo.friendssmp.economy.EconomyListener;
 import de.vigo.friendssmp.economy.EconomyManager;
@@ -78,6 +82,12 @@ public final class FriendsSMP extends JavaPlugin {
         RankManager ranks = new RankManager(new RanksBridge(getLogger()), economy,
                 rankSection(), getConfig().getInt("homes.max-per-player", 3), getLogger());
         this.homes = new HomeManager(this, warmup, ranks::maxHomes, warmupSeconds);
+        BountyManager bounty = new BountyManager(this, stats, economy, new BountyCalculator.Settings(
+                getConfig().getLong("bounty.base-value", 50),
+                getConfig().getLong("bounty.per-kill", 25),
+                getConfig().getLong("bounty.per-playtime-hour", 10),
+                getConfig().getString("bounty.top-player", "webmace"),
+                getConfig().getDouble("bounty.top-factor", 1.5)));
 
         TpaManager tpa = new TpaManager(this, warmup, expireSeconds, warmupSeconds);
 
@@ -96,6 +106,7 @@ public final class FriendsSMP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new StatsListener(stats), this);
         getServer().getPluginManager().registerEvents(new EconomyListener(economy), this);
         getServer().getPluginManager().registerEvents(new RankGUIListener(ranks), this);
+        getServer().getPluginManager().registerEvents(new BountyListener(bounty), this);
 
         // --- Commands ---
         AuctionCommand auctionCommand = new AuctionCommand(auction);
@@ -136,6 +147,9 @@ public final class FriendsSMP extends JavaPlugin {
         setCommand("money", moneyCommand, moneyCommand);
 
         setCommand("rang", new RankCommand(ranks), null);
+
+        BountyCommand bountyCommand = new BountyCommand(bounty, economy);
+        setCommand("kopfgeld", bountyCommand, bountyCommand);
 
         // Spieler, die beim Laden (z. B. Neustart mit Spielern online) schon da sind
         getServer().getOnlinePlayers().forEach(economy::ensureAccount);
