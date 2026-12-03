@@ -6,6 +6,9 @@ import de.vigo.friendssmp.auction.AuctionCommand;
 import de.vigo.friendssmp.auction.AuctionGUIListener;
 import de.vigo.friendssmp.auction.AuctionManager;
 import de.vigo.friendssmp.death.DeathListener;
+import de.vigo.friendssmp.economy.EconomyListener;
+import de.vigo.friendssmp.economy.EconomyManager;
+import de.vigo.friendssmp.economy.MoneyCommand;
 import de.vigo.friendssmp.end.EndLockListener;
 import de.vigo.friendssmp.end.EndLockManager;
 import de.vigo.friendssmp.end.EndToggleCommand;
@@ -41,6 +44,7 @@ public final class FriendsSMP extends JavaPlugin {
     private GraveManager graves;
     private EndLockManager endLock;
     private StatsManager stats;
+    private EconomyManager economy;
     private WarmupManager warmup;
 
     @Override
@@ -63,6 +67,9 @@ public final class FriendsSMP extends JavaPlugin {
                 getConfig().getString("end.unlock-date", ""));
         this.stats = new StatsManager(this, getConfig().getInt("stats.top-count", 10),
                 getConfig().getInt("stats.update-seconds", 60));
+        this.economy = new EconomyManager(this,
+                getConfig().getString("economy.currency-name", "Taler"),
+                getConfig().getLong("economy.starting-balance", 0));
 
         TpaManager tpa = new TpaManager(this, warmup, expireSeconds, warmupSeconds);
 
@@ -79,6 +86,7 @@ public final class FriendsSMP extends JavaPlugin {
                 new SleepListener(this, getConfig().getInt("sleep.skip-delay-seconds", 3)), this);
         getServer().getPluginManager().registerEvents(new EndLockListener(endLock), this);
         getServer().getPluginManager().registerEvents(new StatsListener(stats), this);
+        getServer().getPluginManager().registerEvents(new EconomyListener(economy), this);
 
         // --- Commands ---
         AuctionCommand auctionCommand = new AuctionCommand(auction);
@@ -114,6 +122,12 @@ public final class FriendsSMP extends JavaPlugin {
         setCommand("setstats", statsCommand, statsCommand);
 
         setCommand("endtoggle", new EndToggleCommand(endLock), null);
+
+        MoneyCommand moneyCommand = new MoneyCommand(economy);
+        setCommand("money", moneyCommand, moneyCommand);
+
+        // Spieler, die beim Laden (z. B. Neustart mit Spielern online) schon da sind
+        getServer().getOnlinePlayers().forEach(economy::ensureAccount);
 
         // --- Gamerule fuer 1-Spieler-Schlaf (eigene Logik uebernimmt das Ueberspringen) ---
         World world = getServer().getWorld(survivalWorld);
@@ -151,6 +165,9 @@ public final class FriendsSMP extends JavaPlugin {
         if (stats != null) {
             stats.stop();
             stats.save();
+        }
+        if (economy != null) {
+            economy.save();
         }
         getLogger().info("FriendsSMP deaktiviert.");
     }

@@ -60,3 +60,9 @@ stats:
   top-count: 10
   # Aktualisierungsintervall der Hologramme in Sekunden.
   update-seconds: 60
+
+economy:
+  # Name der Waehrung (wird hinter Betraegen angezeigt, z. B. "1.000 Taler").
+  currency-name: "Taler"
+  # Startguthaben fuer Spieler, die zum ersten Mal joinen.
+  starting-balance: 0

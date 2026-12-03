@@ -3,7 +3,7 @@ version: 1.0.0
 main: de.vigo.friendssmp.FriendsSMP
 api-version: '26.2'
 author: Vigo
-description: All-in-One SMP- und PvP-Plugin fuer einen privaten Freunde-Server (ohne Geld-System).
+description: All-in-One SMP- und PvP-Plugin fuer einen privaten Freunde-Server (mit eigener Waehrung).
 
 commands:
   tauschen:
@@ -65,6 +65,10 @@ commands:
     description: Schaltet die End-Sperre manuell frei oder wieder zu.
     usage: /endtoggle
     permission: friendssmp.admin
+  money:
+    description: Zeigt deinen Kontostand (Admins - Kontostaende aendern).
+    usage: /money [Spieler | give|take|set <Spieler> <Betrag>]
+    aliases: [geld, balance, bal]
 
 permissions:
   friendssmp.admin:

@@ -1,6 +1,6 @@
 # FriendsSMP
 
-All-in-One SMP- und PvP-Plugin fuer einen privaten Freunde-Server (Paper 26.2, Java 21+, ohne Geld-System).
+All-in-One SMP- und PvP-Plugin fuer einen privaten Freunde-Server (Paper 26.2, Java 21+, mit eigener Waehrung).
 
 Die fertige Jar gibt es unter [Releases](../../releases).
 
@@ -31,6 +31,9 @@ BEFEHLE (Auszug)
 /setarena1* /setarena2* /setarenalobby*   Arena einrichten
 /setstats <kills|deaths|blocks|playtime>* Statistik-Wand
 /endtoggle*                    End-Sperre manuell schalten
+/money (/geld /balance /bal)   eigener Kontostand
+/money <Spieler>*              Kontostand eines Spielers
+/money give|take|set <Spieler> <Betrag>*  Kontostand aendern
 
 Befehle mit * brauchen die Permission friendssmp.admin (= op).
 
