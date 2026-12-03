@@ -16,21 +16,22 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.ToIntFunction;
 
 public class HomeManager {
 
     private final Plugin plugin;
     private final WarmupManager warmup;
     private final File file;
-    private final int maxPerPlayer;
+    private final ToIntFunction<Player> maxHomes;
     private final int warmupSeconds;
 
     private final Map<UUID, Map<String, Location>> homes = new HashMap<>();
 
-    public HomeManager(Plugin plugin, WarmupManager warmup, int maxPerPlayer, int warmupSeconds) {
+    public HomeManager(Plugin plugin, WarmupManager warmup, ToIntFunction<Player> maxHomes, int warmupSeconds) {
         this.plugin = plugin;
         this.warmup = warmup;
-        this.maxPerPlayer = maxPerPlayer;
+        this.maxHomes = maxHomes;
         this.warmupSeconds = warmupSeconds;
         this.file = new File(plugin.getDataFolder(), "homes.yml");
         load();
@@ -39,8 +40,11 @@ public class HomeManager {
     public void setHome(Player player, String name) {
         name = name.toLowerCase();
         Map<String, Location> playerHomes = homes.computeIfAbsent(player.getUniqueId(), k -> new LinkedHashMap<>());
-        if (!playerHomes.containsKey(name) && playerHomes.size() >= maxPerPlayer) {
-            Msg.send(player, "<red>Du hast bereits das Maximum von <white>" + maxPerPlayer + "<red> Homes.");
+        // Max. Homes haengt vom Rang ab. Bestehende Homes ueber dem Limit bleiben erhalten.
+        int max = maxHomes.applyAsInt(player);
+        if (!playerHomes.containsKey(name) && playerHomes.size() >= max) {
+            Msg.send(player, "<red>Du hast bereits das Maximum von <white>" + max + "<red> Homes."
+                    + " <gray>Mehr gibt es mit <white>/rang<gray>.");
             return;
         }
         playerHomes.put(name, player.getLocation());

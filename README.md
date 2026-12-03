@@ -24,7 +24,7 @@ BEFEHLE (Auszug)
 /tauschen (/trade /ah /shop)   Tauschboerse
 /tauschen erstellen <Mat> <N>  Angebot aus Item in der Hand
 /tpa /tpahere /tpaccept /tpdeny  Teleport-Anfragen
-/sethome /home /delhome        Homes (max. 3)
+/sethome /home /delhome        Homes (Anzahl je nach Rang)
 /setlobby* /lobby (/spawn)     Lobby/Spawn
 /wild                          zufaelliger sicherer Ort
 /arena                         PvP-Arena betreten
@@ -34,8 +34,16 @@ BEFEHLE (Auszug)
 /money (/geld /balance /bal)   eigener Kontostand
 /money <Spieler>*              Kontostand eines Spielers
 /money give|take|set <Spieler> <Betrag>*  Kontostand aendern
+/rang (/raenge /rangshop)      Raenge ansehen und kaufen
 
 Befehle mit * brauchen die Permission friendssmp.admin (= op).
+
+RAENGE
+------
+Kaufbare Raenge (/rang) brauchen das Ranks-Plugin im plugins/-Ordner.
+Prefix und Permissions eines Rangs stehen in plugins/Ranks/config.yml,
+Preis, Homes und Chunk-Claims in der config.yml von FriendsSMP unter ranks:.
+Die Rang-IDs muessen in beiden Dateien gleich sein (z. B. vip).
 
 Die End-Sperre laeuft standardmaessig 60 Tage ab erstem Serverstart
 (in der config.yml unter end: anpassbar).

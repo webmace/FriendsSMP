@@ -16,6 +16,10 @@ import de.vigo.friendssmp.grave.GraveListener;
 import de.vigo.friendssmp.grave.GraveManager;
 import de.vigo.friendssmp.home.HomeCommand;
 import de.vigo.friendssmp.home.HomeManager;
+import de.vigo.friendssmp.rank.RankCommand;
+import de.vigo.friendssmp.rank.RankGUIListener;
+import de.vigo.friendssmp.rank.RankManager;
+import de.vigo.friendssmp.rank.RanksBridge;
 import de.vigo.friendssmp.sleep.SleepListener;
 import de.vigo.friendssmp.stats.StatsCommand;
 import de.vigo.friendssmp.stats.StatsListener;
@@ -33,6 +37,7 @@ import org.bukkit.World;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.command.TabCompleter;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class FriendsSMP extends JavaPlugin {
@@ -59,7 +64,6 @@ public final class FriendsSMP extends JavaPlugin {
         // --- Manager ---
         this.warmup = new WarmupManager(this);
         this.auction = new AuctionManager(this);
-        this.homes = new HomeManager(this, warmup, getConfig().getInt("homes.max-per-player", 3), warmupSeconds);
         this.spawn = new SpawnManager(this, getConfig().getDouble("lobby.protection-radius", 30));
         this.arena = new ArenaManager(this);
         this.graves = new GraveManager(this, getConfig().getLong("grave.public-after-seconds", 1800));
@@ -70,6 +74,12 @@ public final class FriendsSMP extends JavaPlugin {
         this.economy = new EconomyManager(this,
                 getConfig().getString("economy.currency-name", "Taler"),
                 getConfig().getLong("economy.starting-balance", 0));
+        RankManager ranks = new RankManager(new RanksBridge(getLogger()), economy,
+                // get() faellt auf die Defaults aus der Jar zurueck, wenn "ranks" in einer
+                // aelteren config.yml fehlt (getConfigurationSection wuerde leer anlegen).
+                getConfig().get("ranks") instanceof ConfigurationSection rs ? rs : null,
+                getConfig().getInt("homes.max-per-player", 3), getLogger());
+        this.homes = new HomeManager(this, warmup, ranks::maxHomes, warmupSeconds);
 
         TpaManager tpa = new TpaManager(this, warmup, expireSeconds, warmupSeconds);
 
@@ -87,6 +97,7 @@ public final class FriendsSMP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new EndLockListener(endLock), this);
         getServer().getPluginManager().registerEvents(new StatsListener(stats), this);
         getServer().getPluginManager().registerEvents(new EconomyListener(economy), this);
+        getServer().getPluginManager().registerEvents(new RankGUIListener(ranks), this);
 
         // --- Commands ---
         AuctionCommand auctionCommand = new AuctionCommand(auction);
@@ -125,6 +136,8 @@ public final class FriendsSMP extends JavaPlugin {
 
         MoneyCommand moneyCommand = new MoneyCommand(economy);
         setCommand("money", moneyCommand, moneyCommand);
+
+        setCommand("rang", new RankCommand(ranks), null);
 
         // Spieler, die beim Laden (z. B. Neustart mit Spielern online) schon da sind
         getServer().getOnlinePlayers().forEach(economy::ensureAccount);

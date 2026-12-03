@@ -16,10 +16,6 @@ teleport:
   # Gueltigkeit einer TPA-Anfrage in Sekunden.
   request-expire-seconds: 60
 
-homes:
-  # Maximale Anzahl Homes pro Spieler.
-  max-per-player: 3
-
 lobby:
   # Radius (Bloecke) um den Lobby-Punkt, in dem PvP und Block-Abbau
   # fuer normale Spieler deaktiviert sind.
@@ -66,3 +62,15 @@ economy:
   currency-name: "Taler"
   # Startguthaben fuer Spieler, die zum ersten Mal joinen.
   starting-balance: 0
+
+# Kaufbare Raenge und ihre Vorteile.
+# Der Schluessel ist die Rang-ID aus dem Ranks-Plugin (plugins/Ranks/config.yml),
+# dort werden Prefix, Farbe und Gewicht festgelegt.
+# "default" gilt fuer alle Raenge, die hier nicht aufgefuehrt sind (z. B. player, admin, owner).
+#   price  : Preis in der Waehrung (0 = nicht kaufbar)
+#   claims : Anzahl Chunks, die geclaimt werden duerfen
+#   homes  : maximale Anzahl Homes
+#   icon   : Item im /rang-Menue
+ranks:
+  default: { price: 0,    claims: 0, homes: 3 }
+  vip:     { price: 1000, claims: 3, homes: 5, icon: EMERALD }
