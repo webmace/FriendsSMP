@@ -38,6 +38,7 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class FriendsSMP extends JavaPlugin {
@@ -75,10 +76,7 @@ public final class FriendsSMP extends JavaPlugin {
                 getConfig().getString("economy.currency-name", "Taler"),
                 getConfig().getLong("economy.starting-balance", 0));
         RankManager ranks = new RankManager(new RanksBridge(getLogger()), economy,
-                // get() faellt auf die Defaults aus der Jar zurueck, wenn "ranks" in einer
-                // aelteren config.yml fehlt (getConfigurationSection wuerde leer anlegen).
-                getConfig().get("ranks") instanceof ConfigurationSection rs ? rs : null,
-                getConfig().getInt("homes.max-per-player", 3), getLogger());
+                rankSection(), getConfig().getInt("homes.max-per-player", 3), getLogger());
         this.homes = new HomeManager(this, warmup, ranks::maxHomes, warmupSeconds);
 
         TpaManager tpa = new TpaManager(this, warmup, expireSeconds, warmupSeconds);
@@ -183,6 +181,31 @@ public final class FriendsSMP extends JavaPlugin {
             economy.save();
         }
         getLogger().info("FriendsSMP deaktiviert.");
+    }
+
+    /**
+     * Rang-Konfiguration. Fehlt "ranks" in einer aelteren config.yml, werden die
+     * Defaults aus der Jar genutzt; ein dort gesetztes homes.max-per-player gilt
+     * dann weiter fuer den Standard-Rang.
+     */
+    private ConfigurationSection rankSection() {
+        if (getConfig().isSet("ranks")) {
+            return getConfig().getConfigurationSection("ranks");
+        }
+        YamlConfiguration copy = new YamlConfiguration();
+        ConfigurationSection defaults = getConfig().getDefaults() == null
+                ? null : getConfig().getDefaults().getConfigurationSection("ranks");
+        if (defaults != null) {
+            for (String key : defaults.getKeys(true)) {
+                if (!defaults.isConfigurationSection(key)) {
+                    copy.set(key, defaults.get(key));
+                }
+            }
+        }
+        if (getConfig().isSet("homes.max-per-player")) {
+            copy.set(RankManager.DEFAULT_ID + ".homes", getConfig().getInt("homes.max-per-player"));
+        }
+        return copy;
     }
 
     private void setCommand(String name, CommandExecutor executor, TabCompleter tab) {
