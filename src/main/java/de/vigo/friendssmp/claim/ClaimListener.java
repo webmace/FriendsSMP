@@ -2,11 +2,16 @@ package de.vigo.friendssmp.claim;
 
 import de.vigo.friendssmp.claim.ClaimStore.ChunkPos;
 import de.vigo.friendssmp.util.Msg;
+import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.Chest;
 import org.bukkit.block.Container;
+import org.bukkit.block.DoubleChest;
+import org.bukkit.block.data.Openable;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Projectile;
 import org.bukkit.entity.TNTPrimed;
 import org.bukkit.entity.minecart.ExplosiveMinecart;
 import org.bukkit.event.EventHandler;
@@ -16,6 +21,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockIgniteEvent;
+import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.block.TNTPrimeEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
@@ -24,7 +30,10 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.InventoryHolder;
 
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -60,6 +69,16 @@ public class ClaimListener implements Listener {
     public void onPlace(BlockPlaceEvent event) {
         if (deny(event.getPlayer(), event.getBlockPlaced())) {
             event.setCancelled(true);
+            return;
+        }
+        // Betten u. a.: auch der zweite Block darf nicht in einem fremden Claim landen.
+        if (event instanceof BlockMultiPlaceEvent multi) {
+            for (BlockState state : multi.getReplacedBlockStates()) {
+                if (deny(event.getPlayer(), state.getBlock())) {
+                    event.setCancelled(true);
+                    return;
+                }
+            }
         }
     }
 
@@ -77,17 +96,59 @@ public class ClaimListener implements Listener {
         }
     }
 
-    // ------------------------------------------------------------ Kisten
+    // ------------------------------------------------------------ Kisten, Tueren, Redstone
+
+    /** Bloecke mit nicht-geschuetzter Rechtsklick-Funktion bleiben fuer alle nutzbar (z. B. Werkbank). */
+    private static final Set<Material> PROTECTED_INTERACT = EnumSet.of(
+            Material.LEVER, Material.REPEATER, Material.COMPARATOR, Material.DAYLIGHT_DETECTOR,
+            Material.NOTE_BLOCK, Material.JUKEBOX, Material.CAKE, Material.LECTERN,
+            Material.CHISELED_BOOKSHELF, Material.DECORATED_POT, Material.BEACON,
+            Material.RESPAWN_ANCHOR, Material.COMPOSTER);
+
+    private static boolean isProtectedInteract(Block block) {
+        Material type = block.getType();
+        return PROTECTED_INTERACT.contains(type)
+                || Tag.BUTTONS.isTagged(type)
+                || Tag.FLOWER_POTS.isTagged(type)
+                || Tag.CANDLE_CAKES.isTagged(type)
+                || block.getBlockData() instanceof Openable
+                || block.getState(false) instanceof Container;
+    }
 
     @EventHandler(priority = EventPriority.LOW)
     public void onInteract(PlayerInteractEvent event) {
         Block block = event.getClickedBlock();
-        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || block == null) {
+        if (block == null) {
             return;
         }
-        if (block.getState(false) instanceof Container && deny(event.getPlayer(), block)) {
-            event.setCancelled(true);
+        Player player = event.getPlayer();
+        if (event.getAction() == Action.RIGHT_CLICK_BLOCK) {
+            if (isProtectedInteract(block) && (deny(player, block) || denyOtherChestHalf(player, block))) {
+                event.setCancelled(true);
+            }
+        } else if (event.getAction() == Action.PHYSICAL) {
+            // Druckplatten, Stolperdraht, Ackerland zertrampeln: still abbrechen (wuerde sonst spammen).
+            Material type = block.getType();
+            boolean physical = Tag.PRESSURE_PLATES.isTagged(type) || type == Material.TRIPWIRE
+                    || type == Material.FARMLAND || type == Material.TURTLE_EGG;
+            if (physical && !claims.canBuild(player, block.getLocation())) {
+                event.setCancelled(true);
+            }
         }
+    }
+
+    /** Doppelkiste ueber die Claim-Grenze: auch die andere Haelfte pruefen. */
+    private boolean denyOtherChestHalf(Player player, Block block) {
+        if (!(block.getState(false) instanceof Chest chest)
+                || !(chest.getInventory().getHolder() instanceof DoubleChest dc)) {
+            return false;
+        }
+        for (InventoryHolder side : new InventoryHolder[]{dc.getLeftSide(), dc.getRightSide()}) {
+            if (side instanceof BlockState half && deny(player, half.getBlock())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------ Feuer / TNT
@@ -102,21 +163,24 @@ public class ClaimListener implements Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
     public void onTntPrime(TNTPrimeEvent event) {
-        Player player = asPlayer(event.getPrimingEntity());
+        Player player = ClaimManager.playerOf(event.getPrimingEntity());
         if (player != null && deny(player, event.getBlock())) {
             event.setCancelled(true);
         }
     }
 
-    /** TNT (auch von ausserhalb gezuendet) zerstoert keine fremden Claims. */
+    /**
+     * TNT (auch von ausserhalb gezuendet) zerstoert keine fremden Claims.
+     * Mit claims.block-mob-griefing gilt das auch fuer Creeper, Ghast-Feuerbaelle, Wither usw.
+     */
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
     public void onEntityExplode(EntityExplodeEvent event) {
         Entity entity = event.getEntity();
         UUID actor;
         if (entity instanceof TNTPrimed tnt) {
-            Player source = asPlayer(tnt.getSource());
+            Player source = ClaimManager.playerOf(tnt.getSource());
             actor = source == null ? null : source.getUniqueId();
-        } else if (entity instanceof ExplosiveMinecart) {
+        } else if (entity instanceof ExplosiveMinecart || claims.blockMobGriefing()) {
             actor = null;
         } else {
             return;
@@ -128,16 +192,6 @@ public class ClaimListener implements Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
     public void onBlockExplode(BlockExplodeEvent event) {
         event.blockList().removeIf(b -> !claims.canAffect(null, b.getLocation()));
-    }
-
-    private static Player asPlayer(Entity entity) {
-        if (entity instanceof Player p) {
-            return p;
-        }
-        if (entity instanceof Projectile proj && proj.getShooter() instanceof Player p) {
-            return p;
-        }
-        return null;
     }
 
     // ------------------------------------------------------------ Karten-GUI

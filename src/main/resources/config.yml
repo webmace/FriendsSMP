@@ -94,11 +94,16 @@ bounty:
   top-factor: 1.5
 
 # Chunk-Claims. Wie viele Chunks jemand claimen darf, steht beim Rang (ranks: ... claims:).
-# In geclaimten Chunks duerfen Fremde nicht bauen, abbauen, Eimer benutzen, Kisten oeffnen,
-# Feuer legen oder TNT zuenden; fremdes TNT zerstoert dort keine Bloecke.
+# In geclaimten Chunks duerfen Fremde nicht bauen, abbauen, Eimer benutzen, Kisten, Tueren,
+# Knoepfe, Hebel oder Druckplatten benutzen, Feuer legen, TNT zuenden, Ackerland zertrampeln,
+# Rahmen, Gemaelde und Ruestungsstaender anfassen oder Tiere und Dorfbewohner verletzen/anleinen.
+# Von aussen wirken keine Kolben, Fluessigkeiten, Feuer oder Werfer in einen Claim hinein,
+# und fremdes TNT zerstoert dort nichts.
 claims:
   # Welten, in denen geclaimt werden darf. Ohne Eintrag gilt worlds.survival.
   # worlds:
   #   - "world"
   # Max. Entfernung (in Chunks) vom Spieler, in der man ueber die Karte claimen kann.
   max-distance: 8
+  # true = Creeper, Ghasts, Wither, Endermen und Ravager zerstoeren/veraendern in Claims keine Bloecke.
+  block-mob-griefing: true

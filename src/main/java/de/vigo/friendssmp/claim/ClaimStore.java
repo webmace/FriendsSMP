@@ -56,6 +56,20 @@ public final class ClaimStore {
         return owner == null || owner.equals(player) || trusts(owner, player);
     }
 
+    /**
+     * Darf etwas von {@code from} nach {@code to} wirken (Kolben, Fluessigkeit, Feuer, Werfer)?
+     * Erlaubt, wenn das Ziel frei ist, beide demselben Besitzer gehoeren oder der
+     * Besitzer des Ziels dem Besitzer der Quelle vertraut.
+     */
+    public boolean mayCross(ChunkPos from, ChunkPos to) {
+        UUID target = owners.get(to);
+        if (target == null || from.equals(to)) {
+            return true;
+        }
+        UUID source = owners.get(from);
+        return source != null && (source.equals(target) || trusts(target, source));
+    }
+
     public boolean trusts(UUID owner, UUID player) {
         Set<UUID> set = trusted.get(owner);
         return set != null && set.contains(player);
