@@ -39,7 +39,7 @@
   root.add(claimSet);
 
   const selectSet = new BM.MarkerSet(SELECT_SET_ID);
-  selectSet.data.listed = false;
+  selectSet.data.toggleable = false; // nicht im Marker-Menue (listed ist nur lesbar)
   root.add(selectSet);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -81,7 +81,8 @@
   }
 
   function showSelection(cx, cz) {
-    selectSet.updateMarkersFromData(cx === null ? {} : { sel: chunkShape(cx, cz, COLORS.select, 0.35, "Auswahl") });
+    const sel = cx === null ? null : { ...chunkShape(cx, cz, COLORS.select, 0.35, "Auswahl"), listed: false };
+    selectSet.updateMarkersFromData(sel ? { sel } : {});
     passClicksThrough(selectSet);
   }
 

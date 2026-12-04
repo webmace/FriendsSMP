@@ -66,6 +66,7 @@ public class WebServer {
     private final File sessionFile;
     private final Gson gson = new Gson();
     private final HttpClient client = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1)
             .connectTimeout(Duration.ofSeconds(5))
             .followRedirects(HttpClient.Redirect.NEVER)
             .build();
@@ -339,6 +340,13 @@ public class WebServer {
         }
         // settings.json unkomprimiert holen, um das eigene Skript und CSS einzutragen.
         boolean settings = path.equals("/settings.json");
+        // Live-Stream (SSE) nicht durchreichen: jede offene Verbindung wuerde einen Thread
+        // dauerhaft belegen. Bei 204 verbindet sich der Browser nicht neu, und BlueMap
+        // aktualisiert Spieler und Marker stattdessen per regelmaessiger Abfrage.
+        if (path.endsWith("/live/sse")) {
+            ex.sendResponseHeaders(204, -1);
+            return;
+        }
         String raw = ex.getRequestURI().getRawPath();
         String q = ex.getRequestURI().getRawQuery();
         HttpRequest.Builder req = HttpRequest.newBuilder(URI.create(bluemapUrl + raw + (q == null ? "" : "?" + q)))
@@ -368,7 +376,8 @@ public class WebServer {
             String name = e.getKey().toLowerCase();
             if (!HOP_BY_HOP.contains(name) && !name.startsWith(":")) {
                 for (String v : e.getValue()) {
-                    out.add(e.getKey(), v);
+                    // Inhalte nur fuer Angemeldete: kein Zwischenspeichern in geteilten Caches.
+                    out.add(e.getKey(), name.equals("cache-control") ? v.replace("public", "private") : v);
                 }
             }
         }
