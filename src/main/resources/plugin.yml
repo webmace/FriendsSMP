@@ -82,6 +82,10 @@ commands:
     description: Chunk-Claims - Karte, claimen, freigeben, Freunde vertrauen.
     usage: /claim [hier|entfernen|info|liste|trust <Spieler>|untrust <Spieler>]
     aliases: [claims, gebiet]
+  karte:
+    description: Schickt dir einen Anmelde-Link fuer die Web-Karte.
+    usage: /karte
+    aliases: [map, webkarte]
 
 permissions:
   friendssmp.admin:

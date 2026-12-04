@@ -99,6 +99,17 @@ public final class ClaimStore {
         return out;
     }
 
+    /** Alle Claims einer Welt (Kopie). */
+    public Map<ChunkPos, UUID> claimsIn(String world) {
+        Map<ChunkPos, UUID> out = new HashMap<>();
+        for (Map.Entry<ChunkPos, UUID> e : owners.entrySet()) {
+            if (e.getKey().world().equals(world)) {
+                out.put(e.getKey(), e.getValue());
+            }
+        }
+        return out;
+    }
+
     /** Alle Besitzer (auch solche, die nur noch Vertraute, aber keine Chunks haben). */
     public Set<UUID> allOwners() {
         Set<UUID> out = new LinkedHashSet<>(owners.values());

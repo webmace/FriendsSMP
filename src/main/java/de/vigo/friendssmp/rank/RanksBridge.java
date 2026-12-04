@@ -62,7 +62,12 @@ public class RanksBridge {
 
     /** Aktueller (effektiver) Rang des Spielers oder null. */
     public String currentRankId(Player player) {
-        Object r = call(getEffectiveRankId, player.getUniqueId(), player.isOp());
+        return currentRankId(player.getUniqueId(), player.isOp());
+    }
+
+    /** Auch fuer Offline-Spieler (z. B. beim Claimen ueber die Web-Karte). */
+    public String currentRankId(UUID player, boolean op) {
+        Object r = call(getEffectiveRankId, player, op);
         return r instanceof String s ? s : null;
     }
 

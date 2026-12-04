@@ -107,3 +107,21 @@ claims:
   max-distance: 8
   # true = Creeper, Ghasts, Wither, Endermen und Ravager zerstoeren/veraendern in Claims keine Bloecke.
   block-mob-griefing: true
+
+# Web-Karte (BlueMap) mit Claimen im Browser. Siehe README, Abschnitt "Web-Karte".
+# Anmeldung: im Spiel /karte eingeben und auf den Link klicken.
+web:
+  enabled: false
+  # Adresse und Port des FriendsSMP-Webservers (z. B. die Tailscale-IP oder 0.0.0.0).
+  bind: "0.0.0.0"
+  port: 8100
+  # Adresse, unter der Spieler die Karte im Browser oeffnen (fuer den Link aus /karte).
+  public-url: "https://map.example.org"
+  # Interne Adresse von BlueMaps Webserver (in BlueMaps webserver.conf: ip "127.0.0.1", port 8101).
+  bluemap-url: "http://127.0.0.1:8101"
+  # Gueltigkeit des Anmelde-Links (Minuten) und der Anmeldung im Browser (Tage).
+  code-minutes: 5
+  session-days: 14
+  # BlueMap-Karten, auf denen geclaimt werden kann: Karten-ID -> Weltname.
+  maps:
+    world: "world"

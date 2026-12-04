@@ -36,6 +36,8 @@ import de.vigo.friendssmp.stats.StatsManager;
 import de.vigo.friendssmp.teleport.TpaCommand;
 import de.vigo.friendssmp.teleport.TpaManager;
 import de.vigo.friendssmp.util.Msg;
+import de.vigo.friendssmp.web.MapCommand;
+import de.vigo.friendssmp.web.WebServer;
 import de.vigo.friendssmp.util.WarmupManager;
 import de.vigo.friendssmp.world.LobbyListener;
 import de.vigo.friendssmp.world.SpawnCommand;
@@ -63,6 +65,7 @@ public final class FriendsSMP extends JavaPlugin {
     private StatsManager stats;
     private EconomyManager economy;
     private ClaimManager claims;
+    private WebServer web;
     private WarmupManager warmup;
 
     @Override
@@ -171,6 +174,18 @@ public final class FriendsSMP extends JavaPlugin {
         ClaimCommand claimCommand = new ClaimCommand(claims);
         setCommand("claim", claimCommand, claimCommand);
 
+        // --- Web-Karte (optional) ---
+        if (getConfig().getBoolean("web.enabled", false)) {
+            WebServer server = new WebServer(this, claims, getConfig().getConfigurationSection("web"));
+            try {
+                server.start();
+                this.web = server;
+            } catch (java.io.IOException e) {
+                getLogger().severe("Web-Karte konnte nicht starten: " + e.getMessage());
+            }
+        }
+        setCommand("karte", new MapCommand(web), null);
+
         // Spieler, die beim Laden (z. B. Neustart mit Spielern online) schon da sind
         getServer().getOnlinePlayers().forEach(economy::ensureAccount);
 
@@ -213,6 +228,9 @@ public final class FriendsSMP extends JavaPlugin {
         }
         if (economy != null) {
             economy.save();
+        }
+        if (web != null) {
+            web.stop();
         }
         if (claims != null) {
             claims.save();

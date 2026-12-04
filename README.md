@@ -42,6 +42,7 @@ BEFEHLE (Auszug)
 /claim hier | entfernen        aktuellen Chunk claimen / freigeben
 /claim info | liste            Besitzer hier / eigene Chunks
 /claim trust|untrust <Spieler> Freund darf in deinen Claims bauen
+/karte (/map /webkarte)        Anmelde-Link fuer die Web-Karte
 
 Befehle mit * brauchen die Permission friendssmp.admin (= op).
 
@@ -55,6 +56,44 @@ Die Rang-IDs muessen in beiden Dateien gleich sein (z. B. vip).
 Die End-Sperre laeuft standardmaessig 60 Tage ab erstem Serverstart
 (in der config.yml unter end: anpassbar).
 ```
+
+## Web-Karte (BlueMap)
+
+Optional: eine Karte im Browser, auf der Spieler alle Claims sehen und Chunks
+claimen oder freigeben koennen. Anmeldung ohne Passwort: im Spiel `/karte`
+eingeben und auf den Link klicken (gilt 5 Minuten und nur einmal). Nur Spieler,
+die auf den Server duerfen (Whitelist, nicht gebannt), sehen die Karte.
+
+```
+Browser --HTTPS--> Reverse Proxy --> FriendsSMP-Webserver (:8100) --> BlueMap (127.0.0.1:8101)
+```
+
+1. **BlueMap** (5.30 oder neuer) in `plugins/` legen, Server starten,
+   in `plugins/BlueMap/core.conf` `accept-download: true` setzen.
+2. In `plugins/BlueMap/webserver.conf` BlueMap nur intern erreichbar machen:
+   ```
+   ip: "127.0.0.1"
+   port: 8101
+   ```
+3. In der `config.yml` von FriendsSMP unter `web:` `enabled: true` setzen und
+   `public-url` auf die Adresse der Karte stellen (z. B. `https://map.example.org`).
+   `bind` ist die Adresse, auf der der Reverse Proxy den Webserver erreicht.
+   Unter `maps:` stehen die BlueMap-Karten, auf denen geclaimt werden kann
+   (Karten-ID wie in `plugins/BlueMap/maps/<id>.conf` -> Weltname).
+4. Server neu starten.
+5. Reverse Proxy mit HTTPS auf `http://<Server>:8100` zeigen lassen.
+   Health-Check: `GET /up`.
+
+**Beispiel: kamal-proxy von ONCE auf einem anderen Rechner (z. B. ueber Tailscale)**
+
+```
+docker exec once-proxy kamal-proxy deploy map \
+  --target <Tailscale-IP des Minecraft-Servers>:8100 \
+  --host map.example.org --tls --health-check-path /up
+```
+
+Vorher pruefen, ob der Proxy-Container den Server erreicht:
+`docker run --rm --network once curlimages/curl -sS http://<Tailscale-IP>:8100/up`
 
 ## Selbst bauen
 
