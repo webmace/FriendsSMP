@@ -6,6 +6,8 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Directional;
 import org.bukkit.entity.Enderman;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Ravager;
 import org.bukkit.entity.Wither;
 import org.bukkit.event.EventHandler;
@@ -19,6 +21,7 @@ import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.projectiles.BlockProjectileSource;
 
 import java.util.EnumSet;
 import java.util.Set;
@@ -103,11 +106,32 @@ public class ClaimBorderListener implements Listener {
         }
     }
 
-    /** Entzuendung ohne Spieler (Ausbreitung, Lava) ueber die Grenze. */
+    /** Entzuendung ohne direkten Spieler: Ausbreitung, Lava, Feuerbaelle, brennende Pfeile. */
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
     public void onIgnite(BlockIgniteEvent event) {
+        if (event.getPlayer() != null) {
+            return; // direkt durch einen Spieler: prueft ClaimListener
+        }
+        Block target = event.getBlock();
+        BlockIgniteEvent.IgniteCause cause = event.getCause();
+        if (cause == BlockIgniteEvent.IgniteCause.FIREBALL || cause == BlockIgniteEvent.IgniteCause.ARROW) {
+            Entity entity = event.getIgnitingEntity();
+            Player shooter = ClaimManager.playerOf(entity);
+            boolean deny;
+            if (shooter != null) {
+                deny = !claims.canBuild(shooter, target.getLocation());
+            } else if (entity instanceof Projectile p && p.getShooter() instanceof BlockProjectileSource src) {
+                deny = crosses(src.getBlock(), target);
+            } else {
+                deny = claims.blockMobGriefing() && claims.ownerAt(target.getLocation()) != null;
+            }
+            if (deny) {
+                event.setCancelled(true);
+            }
+            return;
+        }
         Block source = event.getIgnitingBlock();
-        if (event.getPlayer() == null && source != null && crosses(source, event.getBlock())) {
+        if (source != null && crosses(source, target)) {
             event.setCancelled(true);
         }
     }

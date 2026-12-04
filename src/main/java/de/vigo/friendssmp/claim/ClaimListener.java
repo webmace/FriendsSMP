@@ -5,6 +5,7 @@ import de.vigo.friendssmp.util.Msg;
 import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Chest;
 import org.bukkit.block.Container;
@@ -70,6 +71,18 @@ public class ClaimListener implements Listener {
         if (deny(event.getPlayer(), event.getBlockPlaced())) {
             event.setCancelled(true);
             return;
+        }
+        // Kiste neben einer Kiste in einem fremden Claim wuerde zur Doppelkiste verschmelzen
+        // (und liesse sich dann z. B. per Trichter leeren).
+        Block placed = event.getBlockPlaced();
+        if (placed.getType() == Material.CHEST || placed.getType() == Material.TRAPPED_CHEST) {
+            for (BlockFace face : new BlockFace[]{BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST}) {
+                Block neighbor = placed.getRelative(face);
+                if (neighbor.getType() == placed.getType() && deny(event.getPlayer(), neighbor)) {
+                    event.setCancelled(true);
+                    return;
+                }
+            }
         }
         // Betten u. a.: auch der zweite Block darf nicht in einem fremden Claim landen.
         if (event instanceof BlockMultiPlaceEvent multi) {
