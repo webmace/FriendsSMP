@@ -10,7 +10,9 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.plugin.Plugin;
 
 import java.io.File;
@@ -34,17 +36,19 @@ public class ClaimManager {
     private final SpawnManager spawn;
     private final Set<String> worlds;
     private final int mapRange;
+    private final boolean blockMobGriefing;
     private final File file;
     private final ClaimStore store = new ClaimStore();
 
     public ClaimManager(Plugin plugin, RankManager ranks, EconomyManager economy, SpawnManager spawn,
-                        List<String> worlds, int mapRange) {
+                        List<String> worlds, int mapRange, boolean blockMobGriefing) {
         this.plugin = plugin;
         this.ranks = ranks;
         this.economy = economy;
         this.spawn = spawn;
         this.worlds = new HashSet<>(worlds);
         this.mapRange = Math.max(1, mapRange);
+        this.blockMobGriefing = blockMobGriefing;
         this.file = new File(plugin.getDataFolder(), "claims.yml");
         load();
     }
@@ -85,6 +89,35 @@ public class ClaimManager {
 
     public boolean trusts(UUID owner, UUID player) {
         return store.trusts(owner, player);
+    }
+
+    /** Darf etwas (Kolben, Fluessigkeit, Feuer, Werfer) von {@code from} nach {@code to} wirken? */
+    public boolean canCross(Location from, Location to) {
+        if (from.getWorld() == null || to.getWorld() == null) {
+            return true;
+        }
+        if (from.getWorld().equals(to.getWorld())
+                && (from.getBlockX() >> 4) == (to.getBlockX() >> 4)
+                && (from.getBlockZ() >> 4) == (to.getBlockZ() >> 4)) {
+            return true;
+        }
+        return store.mayCross(posOf(from), posOf(to));
+    }
+
+    /** Ob Mobs (Creeper, Endermen, Ravager, Wither) in Claims Bloecke zerstoeren/aufheben duerfen. */
+    public boolean blockMobGriefing() {
+        return blockMobGriefing;
+    }
+
+    /** Der verantwortliche Spieler: direkt oder Schuetze eines Projektils, sonst null. */
+    public static Player playerOf(Entity entity) {
+        if (entity instanceof Player p) {
+            return p;
+        }
+        if (entity instanceof Projectile proj && proj.getShooter() instanceof Player p) {
+            return p;
+        }
+        return null;
     }
 
     public int count(Player player) {

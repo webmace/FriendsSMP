@@ -9,7 +9,9 @@ import de.vigo.friendssmp.bounty.BountyCalculator;
 import de.vigo.friendssmp.bounty.BountyCommand;
 import de.vigo.friendssmp.bounty.BountyListener;
 import de.vigo.friendssmp.bounty.BountyManager;
+import de.vigo.friendssmp.claim.ClaimBorderListener;
 import de.vigo.friendssmp.claim.ClaimCommand;
+import de.vigo.friendssmp.claim.ClaimEntityListener;
 import de.vigo.friendssmp.claim.ClaimListener;
 import de.vigo.friendssmp.claim.ClaimManager;
 import de.vigo.friendssmp.death.DeathListener;
@@ -97,7 +99,8 @@ public final class FriendsSMP extends JavaPlugin {
         List<String> claimWorlds = getConfig().isSet("claims.worlds")
                 ? getConfig().getStringList("claims.worlds") : List.of(survivalWorld);
         this.claims = new ClaimManager(this, ranks, economy, spawn, claimWorlds,
-                getConfig().getInt("claims.max-distance", 8));
+                getConfig().getInt("claims.max-distance", 8),
+                getConfig().getBoolean("claims.block-mob-griefing", true));
 
         TpaManager tpa = new TpaManager(this, warmup, expireSeconds, warmupSeconds);
 
@@ -119,6 +122,8 @@ public final class FriendsSMP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new RankGUIListener(ranks), this);
         getServer().getPluginManager().registerEvents(new BountyListener(bounty), this);
         getServer().getPluginManager().registerEvents(new ClaimListener(claims), this);
+        getServer().getPluginManager().registerEvents(new ClaimEntityListener(claims), this);
+        getServer().getPluginManager().registerEvents(new ClaimBorderListener(claims), this);
 
         // --- Commands ---
         AuctionCommand auctionCommand = new AuctionCommand(auction);
