@@ -186,52 +186,75 @@ public class ClaimManager {
     // ------------------------------------------------------------ Aktionen
 
     /** @return true bei Erfolg */
+    /** Ergebnis einer Claim-Aktion mit Text fuer Chat oder Web-Karte (ohne Formatierung). */
+    public record Outcome(boolean ok, String message) {
+    }
+
+    /** Im Spiel: zusaetzlich mit Reichweiten-Pruefung um den Spieler. */
     public boolean claim(Player player, ChunkPos pos) {
-        World world = Bukkit.getWorld(pos.world());
-        if (!isClaimWorld(world)) {
-            Msg.send(player, "<red>In dieser Welt kann man keine Chunks claimen.");
-            return false;
-        }
-        if (distance(player, pos) > mapRange) {
+        if (isClaimWorld(Bukkit.getWorld(pos.world())) && distance(player, pos) > mapRange) {
             Msg.send(player, "<red>Dieser Chunk ist zu weit weg (max. " + mapRange + " Chunks).");
             return false;
         }
-        if (overlapsLobby(pos)) {
-            Msg.send(player, "<red>Chunks an der Lobby koennen nicht geclaimt werden.");
-            return false;
-        }
-        int limit = limit(player);
-        switch (store.claim(player.getUniqueId(), pos, limit)) {
-            case OK -> {
-                save();
-                Msg.send(player, "<green>Chunk <white>" + pos.x() + ", " + pos.z() + "<green> geclaimt. <gray>("
-                        + count(player) + "/" + limit + ")");
-                return true;
-            }
-            case ALREADY_OWN -> Msg.send(player, "<yellow>Dieser Chunk gehoert dir schon.");
-            case TAKEN -> Msg.send(player, "<red>Dieser Chunk gehoert <white>" + nameOf(store.ownerOf(pos)) + "<red>.");
-            case LIMIT -> Msg.send(player, limit == 0
-                    ? "<red>Mit deinem Rang kannst du keine Chunks claimen. Mehr unter <white>/rang<red>."
-                    : "<red>Du hast schon alle <white>" + limit + "<red> Chunks geclaimt. Mehr unter <white>/rang<red>.");
-            default -> {
-            }
-        }
-        return false;
+        Outcome o = claimFor(player.getUniqueId(), pos, limit(player));
+        Msg.send(player, (o.ok() ? "<green>" : "<red>") + o.message());
+        return o.ok();
     }
 
     public boolean unclaim(Player player, ChunkPos pos) {
-        switch (store.unclaim(player.getUniqueId(), pos)) {
+        Outcome o = unclaimFor(player.getUniqueId(), pos);
+        Msg.send(player, (o.ok() ? "<yellow>" : "<red>") + o.message());
+        return o.ok();
+    }
+
+    /** Limit eines (evtl. offline) Spielers laut Rang. */
+    public int limit(UUID player) {
+        return ranks.maxClaims(player, Bukkit.getOfflinePlayer(player).isOp());
+    }
+
+    /** Claimen ohne Reichweiten-Pruefung (Web-Karte). Muss auf dem Main-Thread laufen. */
+    public Outcome claimFor(UUID player, ChunkPos pos, int limit) {
+        if (!isClaimWorld(Bukkit.getWorld(pos.world()))) {
+            return new Outcome(false, "In dieser Welt kann man keine Chunks claimen.");
+        }
+        if (overlapsLobby(pos)) {
+            return new Outcome(false, "Chunks an der Lobby koennen nicht geclaimt werden.");
+        }
+        return switch (store.claim(player, pos, limit)) {
             case OK -> {
                 save();
-                Msg.send(player, "<yellow>Chunk <white>" + pos.x() + ", " + pos.z() + "<yellow> freigegeben.");
-                return true;
+                yield new Outcome(true, "Chunk " + pos.x() + ", " + pos.z() + " geclaimt ("
+                        + store.count(player) + "/" + limit + ").");
             }
-            case NOT_CLAIMED -> Msg.send(player, "<red>Dieser Chunk ist nicht geclaimt.");
-            case NOT_OWNER -> Msg.send(player, "<red>Dieser Chunk gehoert dir nicht.");
-            default -> {
+            case ALREADY_OWN -> new Outcome(false, "Dieser Chunk gehoert dir schon.");
+            case TAKEN -> new Outcome(false, "Dieser Chunk gehoert " + nameOf(store.ownerOf(pos)) + ".");
+            case LIMIT -> new Outcome(false, limit == 0
+                    ? "Mit deinem Rang kannst du keine Chunks claimen. Mehr unter /rang."
+                    : "Du hast schon alle " + limit + " Chunks geclaimt. Mehr unter /rang.");
+            default -> new Outcome(false, "Unbekannter Fehler.");
+        };
+    }
+
+    /** Muss auf dem Main-Thread laufen. */
+    public Outcome unclaimFor(UUID player, ChunkPos pos) {
+        return switch (store.unclaim(player, pos)) {
+            case OK -> {
+                save();
+                yield new Outcome(true, "Chunk " + pos.x() + ", " + pos.z() + " freigegeben.");
             }
-        }
-        return false;
+            case NOT_CLAIMED -> new Outcome(false, "Dieser Chunk ist nicht geclaimt.");
+            case NOT_OWNER -> new Outcome(false, "Dieser Chunk gehoert dir nicht.");
+            default -> new Outcome(false, "Unbekannter Fehler.");
+        };
+    }
+
+    /** Alle Claims einer Welt (fuer die Web-Karte). */
+    public java.util.Map<ChunkPos, UUID> claimsIn(String world) {
+        return store.claimsIn(world);
+    }
+
+    public int count(UUID player) {
+        return store.count(player);
     }
 
     public void trust(Player owner, String name) {

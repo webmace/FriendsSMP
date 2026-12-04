@@ -18,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.logging.Logger;
 
 /**
@@ -67,7 +68,12 @@ public class RankManager {
 
     /** Vorteile des aktuellen Rangs. Raenge ohne eigenen Eintrag nutzen "default". */
     public RankOffer perks(Player player) {
-        String id = bridge.currentRankId(player);
+        return perks(player.getUniqueId(), player.isOp());
+    }
+
+    /** Vorteile auch fuer Offline-Spieler. */
+    public RankOffer perks(UUID player, boolean op) {
+        String id = bridge.currentRankId(player, op);
         RankOffer offer = id == null ? null : offers.get(id.toLowerCase(Locale.ROOT));
         return offer != null ? offer : fallback;
     }
@@ -78,6 +84,10 @@ public class RankManager {
 
     public int maxClaims(Player player) {
         return perks(player).claims();
+    }
+
+    public int maxClaims(UUID player, boolean op) {
+        return perks(player, op).claims();
     }
 
     public List<RankOffer> buyableOffers() {

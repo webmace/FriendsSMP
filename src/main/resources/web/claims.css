@@ -1,0 +1,61 @@
+/* FriendsSMP: Claim-Oberflaeche auf der BlueMap-Karte */
+.fsmp-panel {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 1000;
+  width: 220px;
+  padding: 10px 12px;
+  background: rgba(30, 27, 46, 0.92);
+  color: #eee;
+  border-radius: 10px;
+  font: 14px/1.4 system-ui, sans-serif;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+.fsmp-title { font-weight: bold; color: #b388ff; margin-bottom: 4px; }
+.fsmp-info { margin-bottom: 8px; }
+.fsmp-hint { margin-top: 6px; font-size: 12px; color: #bbb; }
+.fsmp-logout { display: inline-block; margin-top: 6px; font-size: 12px; color: #999; }
+.fsmp-panel button,
+.fsmp-dialog button {
+  font: inherit;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: #7c4dff;
+  color: #fff;
+  cursor: pointer;
+}
+.fsmp-panel button { width: 100%; }
+.fsmp-panel button:disabled { background: #555; cursor: default; }
+.fsmp-panel button.fsmp-active { background: #42a5f5; }
+.fsmp-dialog {
+  position: fixed;
+  left: 50%;
+  top: 20px;
+  transform: translateX(-50%);
+  z-index: 1001;
+  padding: 12px 16px;
+  background: rgba(30, 27, 46, 0.95);
+  color: #eee;
+  border-radius: 10px;
+  font: 14px/1.4 system-ui, sans-serif;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+.fsmp-buttons { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+.fsmp-dialog .fsmp-cancel { background: #555; }
+.fsmp-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 1002;
+  padding: 8px 14px;
+  background: #2e7d32;
+  color: #fff;
+  border-radius: 8px;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+.fsmp-toast.fsmp-error { background: #c62828; }
+.fsmp-dialog[hidden],
+.fsmp-toast[hidden] { display: none !important; }
