@@ -22,6 +22,7 @@ import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class DeathListener implements Listener {
 
@@ -29,16 +30,18 @@ public class DeathListener implements Listener {
     private final GraveManager graves;
     private final SpawnManager spawn;
     private final boolean dropHeadOnPvp;
+    private final double headDropChance;
     private final boolean arenaKeepInventory;
 
     private final Set<java.util.UUID> arenaDeaths = new HashSet<>();
 
     public DeathListener(ArenaManager arena, GraveManager graves, SpawnManager spawn,
-                         boolean dropHeadOnPvp, boolean arenaKeepInventory) {
+                         boolean dropHeadOnPvp, double headDropChancePercent, boolean arenaKeepInventory) {
         this.arena = arena;
         this.graves = graves;
         this.spawn = spawn;
         this.dropHeadOnPvp = dropHeadOnPvp;
+        this.headDropChance = Math.clamp(headDropChancePercent, 0.0, 100.0) / 100.0;
         this.arenaKeepInventory = arenaKeepInventory;
     }
 
@@ -82,8 +85,9 @@ public class DeathListener implements Listener {
 
         // --- Spielerkopf bei PvP ---
         Player killer = victim.getKiller();
+        // Nur mit einer gewissen Chance, damit sich Kopfgeld-Farmen nicht lohnt.
         if (dropHeadOnPvp && killer != null && !killer.getUniqueId().equals(victim.getUniqueId())
-                && deathLoc.getWorld() != null) {
+                && deathLoc.getWorld() != null && ThreadLocalRandom.current().nextDouble() < headDropChance) {
             deathLoc.getWorld().dropItemNaturally(deathLoc, buildHead(victim, killer.getName()));
         }
     }

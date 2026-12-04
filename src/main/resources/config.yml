@@ -16,10 +16,6 @@ teleport:
   # Gueltigkeit einer TPA-Anfrage in Sekunden.
   request-expire-seconds: 60
 
-homes:
-  # Maximale Anzahl Homes pro Spieler.
-  max-per-player: 3
-
 lobby:
   # Radius (Bloecke) um den Lobby-Punkt, in dem PvP und Block-Abbau
   # fuer normale Spieler deaktiviert sind.
@@ -44,6 +40,9 @@ grave:
   public-after-seconds: 1800
   # Laesst den Spielerkopf bei PvP-Toden droppen.
   drop-head-on-pvp: true
+  # Chance in Prozent (0-100), dass der Kopf bei einem PvP-Tod wirklich droppt.
+  # Niedrige Werte verhindern, dass man Kopfgeld durch gegenseitiges Toeten farmt.
+  head-drop-chance: 20
 
 sleep:
   # Verzoegerung in Sekunden, bevor die Nacht uebersprungen wird.
@@ -60,3 +59,46 @@ stats:
   top-count: 10
   # Aktualisierungsintervall der Hologramme in Sekunden.
   update-seconds: 60
+
+economy:
+  # Name der Waehrung (wird hinter Betraegen angezeigt, z. B. "1.000 Taler").
+  currency-name: "Taler"
+  # Startguthaben fuer Spieler, die zum ersten Mal joinen.
+  starting-balance: 0
+
+# Kaufbare Raenge und ihre Vorteile.
+# Der Schluessel ist die Rang-ID aus dem Ranks-Plugin (plugins/Ranks/config.yml),
+# dort werden Prefix, Farbe und Gewicht festgelegt.
+# "default" gilt fuer alle Raenge, die hier nicht aufgefuehrt sind (z. B. player, admin, owner).
+#   price  : Preis in der Waehrung (0 = nicht kaufbar)
+#   claims : Anzahl Chunks, die geclaimt werden duerfen
+#   homes  : maximale Anzahl Homes
+#   icon   : Item im /rang-Menue
+ranks:
+  default: { price: 0,    claims: 0, homes: 3 }
+  vip:     { price: 1000, claims: 3, homes: 5, icon: EMERALD }
+
+# Kopfgeld auf Spielerkoepfe (Koepfe droppen bei PvP-Toden, siehe grave.drop-head-on-pvp
+# und grave.head-drop-chance).
+# Wert = base-value + Kills * per-kill + Spielstunden * per-playtime-hour.
+# Alle Koepfe haben unterschiedliche Werte (bei Gleichstand +1).
+# Die Werte werden neu berechnet, wenn ein neuer Spieler zum ersten Mal joint
+# (oder per /kopfgeld neuberechnen). Aenderungen hier wirken erst danach.
+bounty:
+  base-value: 50
+  per-kill: 25
+  per-playtime-hour: 10
+  # Dieser Kopf ist immer der wertvollste ...
+  top-player: "webmace"
+  # ... und mindestens um diesen Faktor mehr wert als der zweitwertvollste.
+  top-factor: 1.5
+
+# Chunk-Claims. Wie viele Chunks jemand claimen darf, steht beim Rang (ranks: ... claims:).
+# In geclaimten Chunks duerfen Fremde nicht bauen, abbauen, Eimer benutzen, Kisten oeffnen,
+# Feuer legen oder TNT zuenden; fremdes TNT zerstoert dort keine Bloecke.
+claims:
+  # Welten, in denen geclaimt werden darf. Ohne Eintrag gilt worlds.survival.
+  # worlds:
+  #   - "world"
+  # Max. Entfernung (in Chunks) vom Spieler, in der man ueber die Karte claimen kann.
+  max-distance: 8

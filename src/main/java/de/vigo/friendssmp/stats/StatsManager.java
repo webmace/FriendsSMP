@@ -73,6 +73,23 @@ public class StatsManager {
         return stat;
     }
 
+    public int kills(UUID id) {
+        Stat s = stats.get(id);
+        return s == null ? 0 : s.kills;
+    }
+
+    /** Spielzeit in Sekunden. */
+    public long playtime(UUID id) {
+        Stat s = stats.get(id);
+        return s == null ? 0 : s.playtime;
+    }
+
+    /** Zuletzt bekannter Name oder null. */
+    public String name(UUID id) {
+        Stat s = stats.get(id);
+        return s == null || "?".equals(s.name) ? null : s.name;
+    }
+
     public void addKill(Player player) {
         getOrCreate(player.getUniqueId(), player.getName()).kills++;
     }
