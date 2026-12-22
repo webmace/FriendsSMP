@@ -89,19 +89,36 @@ public class AdminAbuseListener implements Listener {
         }
     }
 
-    /** Explosionsschutz: Explosionen lassen geschuetzten Spielern immer mindestens 1 Herz. */
+    /** Zeitpunkt des letzten Explosionstreffers (fuer Fallschaden nach dem Wegschleudern). */
+    private final java.util.Map<java.util.UUID, Long> lastBlast = new java.util.HashMap<>();
+
+    /** Explosionsschutz: Explosionen (auch TNT-Loren) und der Fallschaden danach lassen immer mindestens 1 Herz. */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onExplosionDamage(EntityDamageEvent event) {
         if (!(event.getEntity() instanceof Player player)) {
             return;
         }
-        EntityDamageEvent.DamageCause cause = event.getCause();
-        if (cause != EntityDamageEvent.DamageCause.BLOCK_EXPLOSION
-                && cause != EntityDamageEvent.DamageCause.ENTITY_EXPLOSION) {
-            return;
-        }
         if (!manager.hasExplosionShield(player.getUniqueId())) {
             return;
+        }
+        EntityDamageEvent.DamageCause cause = event.getCause();
+        org.bukkit.damage.DamageType type = event.getDamageSource().getDamageType();
+        boolean explosion = cause == EntityDamageEvent.DamageCause.BLOCK_EXPLOSION
+                || cause == EntityDamageEvent.DamageCause.ENTITY_EXPLOSION
+                || type == org.bukkit.damage.DamageType.EXPLOSION
+                || type == org.bukkit.damage.DamageType.PLAYER_EXPLOSION
+                || type == org.bukkit.damage.DamageType.BAD_RESPAWN_POINT;
+        if (explosion) {
+            // TNT, TNT-Loren, Creeper, Betten/Anker: merken, damit auch der Fallschaden danach abgefangen wird
+            lastBlast.put(player.getUniqueId(), System.currentTimeMillis());
+        } else {
+            Long blast = lastBlast.get(player.getUniqueId());
+            boolean blastFall = blast != null && System.currentTimeMillis() - blast < 8000
+                    && (cause == EntityDamageEvent.DamageCause.FALL
+                    || cause == EntityDamageEvent.DamageCause.FLY_INTO_WALL);
+            if (!blastFall) {
+                return;
+            }
         }
         double oneHeart = 2.0;
         double health = player.getHealth();

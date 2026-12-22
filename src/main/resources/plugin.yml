@@ -166,7 +166,7 @@ commands:
   adminabuse:
     description: Oeffnet das Admin-Abuse-Menue (nur Owner/OP).
     usage: /adminabuse
-    aliases: [abuse, adminmenu]
+    aliases: [abuse, adminmenu, funmenü, funmenue, funmenu, fun]
     permission: friendssmp.admin
 
 permissions:
