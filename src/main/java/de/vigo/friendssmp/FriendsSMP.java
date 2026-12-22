@@ -88,7 +88,6 @@ public final class FriendsSMP extends JavaPlugin {
 
         // --- Manager ---
         this.warmup = new WarmupManager(this);
-        this.auction = new AuctionManager(this);
         this.spawn = new SpawnManager(this, getConfig().getDouble("lobby.protection-radius", 30));
         this.arena = new ArenaManager(this);
         this.graves = new GraveManager(this, getConfig().getLong("grave.public-after-seconds", 1800));
@@ -99,6 +98,7 @@ public final class FriendsSMP extends JavaPlugin {
         this.economy = new EconomyManager(this,
                 getConfig().getString("economy.currency-name", "Taler"),
                 getConfig().getLong("economy.starting-balance", 0));
+        this.auction = new AuctionManager(this, economy);
         RankManager ranks = new RankManager(new RanksBridge(getLogger()), economy,
                 rankSection(), getConfig().getInt("homes.max-per-player", 3), getLogger());
         this.homes = new HomeManager(this, warmup, ranks::maxHomes, warmupSeconds);
@@ -197,6 +197,7 @@ public final class FriendsSMP extends JavaPlugin {
 
         ShadowScytheCommand scytheCommand = new ShadowScytheCommand(shadowScythe);
         setCommand("schattensense", scytheCommand, scytheCommand);
+        setCommand("sensegeben", scytheCommand, scytheCommand);
 
         setCommand("adminabuse", new AdminAbuseCommand(adminAbuse), null);
 

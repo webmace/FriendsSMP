@@ -30,7 +30,17 @@ public class ShadowScytheCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (args.length == 0) {
+        // /sensegeben [Spieler] [Anzahl] - reiner Admin-Befehl
+        if (command.getName().equalsIgnoreCase("sensegeben")) {
+            if (!sender.hasPermission(ShadowScytheManager.ADMIN_PERM)) {
+                Msg.send(sender, "<red>Dafuer fehlt dir die Berechtigung.");
+                return true;
+            }
+            String[] giveArgs = new String[args.length + 1];
+            giveArgs[0] = "give";
+            System.arraycopy(args, 0, giveArgs, 1, args.length);
+            args = giveArgs;
+        } else if (args.length == 0) {
             if (sender instanceof Player player) {
                 manager.openMenu(player);
             } else {
@@ -72,15 +82,31 @@ public class ShadowScytheCommand implements CommandExecutor, TabCompleter {
                 } else if (sender instanceof Player self) {
                     target = self;
                 } else {
-                    Msg.send(sender, "<red>Nutze <white>/schattensense give <Spieler><red>.");
+                    Msg.send(sender, "<red>Nutze <white>/sensegeben <Spieler> [Anzahl]<red>.");
                     return true;
                 }
-                Map<Integer, ItemStack> left = target.getInventory().addItem(manager.createScythe());
-                for (ItemStack item : left.values()) {
-                    target.getWorld().dropItemNaturally(target.getLocation(), item);
+                int count = 1;
+                if (args.length >= 3) {
+                    try {
+                        count = Math.clamp(Integer.parseInt(args[2]), 1, 36);
+                    } catch (NumberFormatException e) {
+                        Msg.send(sender, "<red>Anzahl muss eine Zahl sein.");
+                        return true;
+                    }
+                }
+                for (int i = 0; i < count; i++) {
+                    Map<Integer, ItemStack> left = target.getInventory().addItem(manager.createScythe());
+                    for (ItemStack item : left.values()) {
+                        target.getWorld().dropItemNaturally(target.getLocation(), item);
+                    }
                 }
                 target.playSound(target.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 0.8f, 0.8f);
-                Msg.send(sender, "<green>Schattensense an <white>" + target.getName() + "<green> vergeben.");
+                Msg.send(sender, "<green>" + (count == 1 ? "Schattensense" : count + "x Schattensense")
+                        + " an <white>" + target.getName() + "<green> vergeben."
+                        + (manager.isEnabled() ? "" : " <gray>(Hinweis: Schattensense ist gerade AUS - /schattensense an)"));
+                if (!target.equals(sender)) {
+                    Msg.send(target, "<light_purple>Du hast die <bold>Schattensense</bold> erhalten.");
+                }
             }
             default -> Msg.send(sender, "<red>Nutze <white>/schattensense [an|aus|toggle|give]<red>.");
         }
@@ -91,6 +117,17 @@ public class ShadowScytheCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> out = new ArrayList<>();
         if (!sender.hasPermission(ShadowScytheManager.ADMIN_PERM)) {
+            return out;
+        }
+        if (command.getName().equalsIgnoreCase("sensegeben")) {
+            if (args.length == 1) {
+                String prefix = args[0].toLowerCase(Locale.ROOT);
+                for (Player online : Bukkit.getOnlinePlayers()) {
+                    if (online.getName().toLowerCase(Locale.ROOT).startsWith(prefix)) {
+                        out.add(online.getName());
+                    }
+                }
+            }
             return out;
         }
         if (args.length == 1) {

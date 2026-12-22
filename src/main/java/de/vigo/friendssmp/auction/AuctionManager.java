@@ -1,5 +1,6 @@
 package de.vigo.friendssmp.auction;
 
+import de.vigo.friendssmp.economy.EconomyManager;
 import de.vigo.friendssmp.util.Msg;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -27,16 +28,40 @@ import java.util.UUID;
 public class AuctionManager {
 
     private static final int OFFERS_PER_PAGE = 45;
+    /** Vorschlagspreis im Verkaufen-Menue. */
+    public static final long DEFAULT_PRICE = 100;
+    public static final long MAX_PRICE = 1_000_000_000L;
+
+    // Slots im Verkaufen-Menue
+    public static final int SELL_MINUS_1000 = 9;
+    public static final int SELL_MINUS_100 = 10;
+    public static final int SELL_MINUS_10 = 11;
+    public static final int SELL_ITEM = 13;
+    public static final int SELL_PLUS_10 = 15;
+    public static final int SELL_PLUS_100 = 16;
+    public static final int SELL_PLUS_1000 = 17;
+    public static final int SELL_CANCEL = 21;
+    public static final int SELL_CONFIRM = 23;
+
+    // Slots in der Boerse
+    public static final int SLOT_PREV = 45;
+    public static final int SLOT_BALANCE = 46;
+    public static final int SLOT_HELP = 47;
+    public static final int SLOT_SELL = 49;
+    public static final int SLOT_PICKUP = 51;
+    public static final int SLOT_NEXT = 53;
 
     private final Plugin plugin;
+    private final EconomyManager economy;
     private final File offersFile;
     private final File pickupsFile;
 
     private final Map<UUID, AuctionOffer> offers = new LinkedHashMap<>();
     private final Map<UUID, List<ItemStack>> pickups = new LinkedHashMap<>();
 
-    public AuctionManager(Plugin plugin) {
+    public AuctionManager(Plugin plugin, EconomyManager economy) {
         this.plugin = plugin;
+        this.economy = economy;
         this.offersFile = new File(plugin.getDataFolder(), "offers.yml");
         this.pickupsFile = new File(plugin.getDataFolder(), "pickups.yml");
         load();
@@ -73,12 +98,35 @@ public class AuctionManager {
         seller.getInventory().setItemInMainHand(null);
 
         AuctionOffer offer = new AuctionOffer(UUID.randomUUID(), seller.getUniqueId(),
-                seller.getName(), offered, wantMaterial, wantAmount, System.currentTimeMillis());
+                seller.getName(), offered, wantMaterial, wantAmount, 0, System.currentTimeMillis());
         offers.put(offer.getId(), offer);
         saveOffers();
 
         Msg.send(seller, "<green>Angebot erstellt: <white>" + offered.getAmount() + "x " + pretty(offered.getType())
                 + " <gray>fuer <white>" + wantAmount + "x " + pretty(wantMaterial) + "<gray>.");
+        return true;
+    }
+
+    /** Einfacher Verkauf: Item in der Hand fuer Taler anbieten. */
+    public boolean createSale(Player seller, long price) {
+        ItemStack inHand = seller.getInventory().getItemInMainHand();
+        if (inHand == null || inHand.getType().isAir()) {
+            Msg.send(seller, "<red>Nimm das Item, das du verkaufen willst, in die Hand.");
+            return false;
+        }
+        if (price < 1 || price > MAX_PRICE) {
+            Msg.send(seller, "<red>Der Preis muss zwischen 1 und " + economy.format(MAX_PRICE) + " liegen.");
+            return false;
+        }
+        ItemStack offered = inHand.clone();
+        seller.getInventory().setItemInMainHand(null);
+
+        AuctionOffer offer = new AuctionOffer(UUID.randomUUID(), seller.getUniqueId(),
+                seller.getName(), offered, null, 0, price, System.currentTimeMillis());
+        offers.put(offer.getId(), offer);
+        saveOffers();
+        Msg.send(seller, "<green>Du verkaufst jetzt <white>" + offered.getAmount() + "x " + pretty(offered.getType())
+                + " <green>fuer <gold>" + economy.format(price) + "<green>. Das Geld kommt automatisch auf dein Konto.");
         return true;
     }
 
@@ -108,6 +156,11 @@ public class AuctionManager {
             return;
         }
 
+        if (offer.isForMoney()) {
+            buyForMoney(buyer, offer);
+            return;
+        }
+
         ItemStack price = new ItemStack(offer.getWantMaterial(), offer.getWantAmount());
         if (!buyer.getInventory().containsAtLeast(price, offer.getWantAmount())) {
             Msg.send(buyer, "<red>Du hast nicht genug: <white>" + offer.getWantAmount() + "x "
@@ -131,6 +184,27 @@ public class AuctionManager {
         if (seller != null && seller.isOnline()) {
             Msg.send(seller, "<green>" + buyer.getName() + " hat dein Angebot angenommen (<white>"
                     + offer.getWantAmount() + "x " + pretty(offer.getWantMaterial()) + "<green>).");
+        }
+    }
+
+    private void buyForMoney(Player buyer, AuctionOffer offer) {
+        long price = offer.getPrice();
+        if (!economy.withdraw(buyer.getUniqueId(), price)) {
+            Msg.send(buyer, "<red>Zu wenig Geld: du brauchst <gold>" + economy.format(price)
+                    + "<red>, hast aber nur <gold>" + economy.format(economy.getBalance(buyer.getUniqueId())) + "<red>.");
+            return;
+        }
+        offers.remove(offer.getId());
+        saveOffers();
+        economy.deposit(offer.getSeller(), price);
+        giveOrStore(buyer, offer.getOffered());
+
+        Msg.send(buyer, "<green>Gekauft: <white>" + offer.getOffered().getAmount() + "x "
+                + pretty(offer.getOffered().getType()) + " <green>fuer <gold>" + economy.format(price) + "<green>.");
+        Player seller = Bukkit.getPlayer(offer.getSeller());
+        if (seller != null && seller.isOnline()) {
+            Msg.send(seller, "<green>" + buyer.getName() + " hat dein <white>" + pretty(offer.getOffered().getType())
+                    + " <green>gekauft: <gold>+" + economy.format(price) + "<green>.");
         }
     }
 
@@ -197,17 +271,35 @@ public class AuctionManager {
             holder.mapSlot(i, offer.getId());
         }
 
+        ItemStack bar = control(Material.BLACK_STAINED_GLASS_PANE, " ");
+        for (int i = 45; i < 54; i++) {
+            inv.setItem(i, bar);
+        }
         if (page > 0) {
-            inv.setItem(45, control(Material.ARROW, "<yellow>Vorherige Seite"));
+            inv.setItem(SLOT_PREV, control(Material.ARROW, "<yellow>Vorherige Seite"));
         }
         if (page < maxPage) {
-            inv.setItem(53, control(Material.ARROW, "<yellow>Naechste Seite"));
+            inv.setItem(SLOT_NEXT, control(Material.ARROW, "<yellow>Naechste Seite"));
         }
-        inv.setItem(48, control(Material.ANVIL, "<green>Angebot erstellen",
-                "<gray>Item in die Hand nehmen und",
-                "<gray>/tauschen erstellen <Material> <Anzahl>"));
-        inv.setItem(49, control(Material.CHEST, "<aqua>Meine Abholungen",
-                "<gray>Klick: alle erhaltenen Items abholen."));
+        inv.setItem(SLOT_BALANCE, control(Material.GOLD_NUGGET, "<gold>Dein Geld: <yellow>"
+                + economy.format(economy.getBalance(player.getUniqueId()))));
+        inv.setItem(SLOT_HELP, control(Material.BOOK, "<aqua>So geht's",
+                "<white>Kaufen: <gray>auf ein Item klicken.",
+                "<white>Verkaufen: <gray>Item in die Hand nehmen,",
+                "<gray>dann auf den <green>Smaragd<gray> klicken",
+                "<gray>oder <white>/ah <Preis><gray> eingeben.",
+                "<white>Eigenes Angebot: <gray>anklicken = zurueck.",
+                "<gray>Geld kommt automatisch aufs Konto."));
+        ItemStack hand = player.getInventory().getItemInMainHand();
+        inv.setItem(SLOT_SELL, control(Material.EMERALD, "<green><bold>Item verkaufen</bold>",
+                hand == null || hand.getType().isAir()
+                        ? "<red>Nimm zuerst ein Item in die Hand."
+                        : "<gray>In der Hand: <white>" + hand.getAmount() + "x " + pretty(hand.getType()),
+                "<yellow>Klicken, Preis waehlen, fertig."));
+        if (pickups.containsKey(player.getUniqueId())) {
+            inv.setItem(SLOT_PICKUP, control(Material.CHEST, "<aqua>Abholungen bereit!",
+                    "<gray>Klick: Items aus Tauschgeschaeften abholen."));
+        }
 
         player.openInventory(inv);
     }
@@ -223,8 +315,12 @@ public class AuctionManager {
         lore.add(Msg.mm("<!italic><gray>Verkaeufer: <white>" + offer.getSellerName()));
         lore.add(Msg.mm("<!italic><gray>Angebot: <white>" + offer.getOffered().getAmount() + "x "
                 + pretty(offer.getOffered().getType())));
-        lore.add(Msg.mm("<!italic><gold>Preis: <yellow>" + offer.getWantAmount() + "x "
-                + pretty(offer.getWantMaterial())));
+        if (offer.isForMoney()) {
+            lore.add(Msg.mm("<!italic><gold>Preis: <yellow>" + economy.format(offer.getPrice())));
+        } else {
+            lore.add(Msg.mm("<!italic><gold>Tausch gegen: <yellow>" + offer.getWantAmount() + "x "
+                    + pretty(offer.getWantMaterial())));
+        }
         lore.add(Msg.mm("<!italic><dark_gray>---------------"));
         if (offer.getSeller().equals(viewer.getUniqueId())) {
             lore.add(Msg.mm("<!italic><red>Klick: Angebot abbrechen"));
@@ -234,6 +330,63 @@ public class AuctionManager {
         meta.lore(lore);
         icon.setItemMeta(meta);
         return icon;
+    }
+
+    /** Verkaufen-Menue: Preis mit Knoepfen einstellen und bestaetigen. */
+    public void openSellMenu(Player player, long price) {
+        ItemStack hand = player.getInventory().getItemInMainHand();
+        if (hand == null || hand.getType().isAir()) {
+            Msg.send(player, "<red>Nimm das Item, das du verkaufen willst, in die Hand.");
+            player.closeInventory();
+            return;
+        }
+        price = Math.clamp(price, 1, MAX_PRICE);
+        AuctionSellHolder holder = new AuctionSellHolder(hand.clone(), player.getInventory().getHeldItemSlot(), price);
+        Inventory inv = Bukkit.createInventory(holder, 27, Msg.mm("<dark_green>Verkaufen <gray>- Preis waehlen"));
+        holder.setInventory(inv);
+
+        ItemStack filler = control(Material.GRAY_STAINED_GLASS_PANE, " ");
+        for (int i = 0; i < inv.getSize(); i++) {
+            inv.setItem(i, filler);
+        }
+        inv.setItem(SELL_MINUS_1000, control(Material.RED_STAINED_GLASS_PANE, "<red>- 1.000"));
+        inv.setItem(SELL_MINUS_100, control(Material.RED_STAINED_GLASS_PANE, "<red>- 100"));
+        inv.setItem(SELL_MINUS_10, control(Material.RED_STAINED_GLASS_PANE, "<red>- 10"));
+        inv.setItem(SELL_PLUS_10, control(Material.LIME_STAINED_GLASS_PANE, "<green>+ 10"));
+        inv.setItem(SELL_PLUS_100, control(Material.LIME_STAINED_GLASS_PANE, "<green>+ 100"));
+        inv.setItem(SELL_PLUS_1000, control(Material.LIME_STAINED_GLASS_PANE, "<green>+ 1.000"));
+
+        ItemStack preview = hand.clone();
+        ItemMeta meta = preview.getItemMeta();
+        List<Component> lore = new ArrayList<>();
+        lore.add(Msg.mm("<!italic><dark_gray>---------------"));
+        lore.add(Msg.mm("<!italic><gold>Preis: <yellow><bold>" + economy.format(price)));
+        meta.lore(lore);
+        preview.setItemMeta(meta);
+        inv.setItem(SELL_ITEM, preview);
+
+        inv.setItem(SELL_CANCEL, control(Material.BARRIER, "<red>Abbrechen"));
+        inv.setItem(SELL_CONFIRM, control(Material.EMERALD_BLOCK, "<green><bold>Fuer " + economy.format(price) + " verkaufen</bold>",
+                "<gray>Das Item kommt in die Boerse,",
+                "<gray>das Geld spaeter auf dein Konto."));
+        player.openInventory(inv);
+    }
+
+    /** Bestaetigt den Verkauf aus dem Verkaufen-Menue (nur wenn noch dasselbe Item in der Hand liegt). */
+    public void confirmSale(Player player, AuctionSellHolder holder) {
+        ItemStack hand = player.getInventory().getItemInMainHand();
+        if (player.getInventory().getHeldItemSlot() != holder.getHeldSlot()
+                || hand == null || !hand.isSimilar(holder.getSnapshot())
+                || hand.getAmount() != holder.getSnapshot().getAmount()) {
+            Msg.send(player, "<red>Das Item in deiner Hand hat sich geaendert - bitte nochmal.");
+            player.closeInventory();
+            return;
+        }
+        if (createSale(player, holder.getPrice())) {
+            openMenu(player, 0);
+        } else {
+            player.closeInventory();
+        }
     }
 
     private ItemStack control(Material material, String name, String... loreLines) {
@@ -272,9 +425,11 @@ public class AuctionManager {
                         ItemStack item = sec.getItemStack(key + ".item");
                         Material want = Material.matchMaterial(sec.getString(key + ".want-material", ""));
                         int wantAmount = sec.getInt(key + ".want-amount", 1);
+                        long price = sec.getLong(key + ".price", 0);
                         long created = sec.getLong(key + ".created", System.currentTimeMillis());
-                        if (item != null && want != null) {
-                            offers.put(id, new AuctionOffer(id, seller, sellerName, item, want, wantAmount, created));
+                        if (item != null && (want != null || price > 0)) {
+                            offers.put(id, new AuctionOffer(id, seller, sellerName, item,
+                                    want, want != null ? wantAmount : 0, want != null ? 0 : price, created));
                         }
                     } catch (IllegalArgumentException ignored) {
                         // defekter Eintrag wird uebersprungen
@@ -312,8 +467,12 @@ public class AuctionManager {
             cfg.set(base + ".seller", offer.getSeller().toString());
             cfg.set(base + ".sellerName", offer.getSellerName());
             cfg.set(base + ".item", offer.getOffered());
-            cfg.set(base + ".want-material", offer.getWantMaterial().name());
-            cfg.set(base + ".want-amount", offer.getWantAmount());
+            if (offer.isForMoney()) {
+                cfg.set(base + ".price", offer.getPrice());
+            } else {
+                cfg.set(base + ".want-material", offer.getWantMaterial().name());
+                cfg.set(base + ".want-amount", offer.getWantAmount());
+            }
             cfg.set(base + ".created", offer.getCreatedAt());
         }
         write(cfg, offersFile);

@@ -1,9 +1,12 @@
 package de.vigo.friendssmp.abuse;
 
+import de.vigo.friendssmp.util.Msg;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -45,6 +48,10 @@ public class AdminAbuseListener implements Listener {
 
         int slot = event.getSlot();
         switch (slot) {
+            case AdminAbuseManager.SLOT_EXPLOSION_SHIELD -> {
+                manager.toggleExplosionShield(player);
+                manager.openMenu(player);
+            }
             case AdminAbuseManager.SLOT_DOUBLE_BOUNTY -> {
                 manager.toggleDoubleBounty();
                 manager.openMenu(player);
@@ -80,6 +87,36 @@ public class AdminAbuseListener implements Listener {
             default -> {
             }
         }
+    }
+
+    /** Explosionsschutz: Explosionen lassen geschuetzten Spielern immer mindestens 1 Herz. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onExplosionDamage(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player player)) {
+            return;
+        }
+        EntityDamageEvent.DamageCause cause = event.getCause();
+        if (cause != EntityDamageEvent.DamageCause.BLOCK_EXPLOSION
+                && cause != EntityDamageEvent.DamageCause.ENTITY_EXPLOSION) {
+            return;
+        }
+        if (!manager.hasExplosionShield(player.getUniqueId())) {
+            return;
+        }
+        double oneHeart = 2.0;
+        double health = player.getHealth();
+        double afterHit = health + player.getAbsorptionAmount() - event.getFinalDamage();
+        if (afterHit >= oneHeart) {
+            return; // nicht toedlich - normaler Schaden
+        }
+        // Toedlicher Treffer: Schaden abfangen und auf 1 Herz setzen (Totem wird nicht verbraucht)
+        event.setCancelled(true);
+        if (health > oneHeart) {
+            player.setHealth(oneHeart);
+        }
+        player.playHurtAnimation(0f);
+        player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_HURT, 1f, 1f);
+        Msg.actionbar(player, "<yellow>💥 Explosionsschutz: <red>1 Herz</red> uebrig!");
     }
 
     @EventHandler

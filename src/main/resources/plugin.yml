@@ -1,5 +1,5 @@
 name: FriendsSMP
-version: 1.0.0
+version: 1.2.0
 main: de.vigo.friendssmp.FriendsSMP
 api-version: '26.2'
 author: Vigo
@@ -8,9 +8,9 @@ description: All-in-One SMP- und PvP-Plugin fuer einen privaten Freunde-Server (
 
 commands:
   tauschen:
-    description: Oeffnet die Item-Tauschboerse.
-    usage: /tauschen [erstellen <Material> <Anzahl> | abholen]
-    aliases: [trade, ah, shop]
+    description: Oeffnet die Boerse (kaufen/verkaufen fuer Taler).
+    usage: /ah [<Preis> | verkaufen [Preis] | abholen | tauschen <Material> <Anzahl>]
+    aliases: [trade, ah, shop, auktionshaus]
   tpa:
     description: Bittet einen Spieler, sich zu dir teleportieren zu duerfen.
     usage: /tpa <Spieler>
@@ -90,6 +90,11 @@ commands:
     description: Oeffnet das Schattensense-Menue (Rezept, Status, Admin-Umschalter).
     usage: /schattensense [an|aus|toggle|give]
     aliases: [scythe, sense]
+  sensegeben:
+    description: Gibt einem Spieler die Schattensense (nur Owner/OP).
+    usage: /sensegeben [Spieler] [Anzahl]
+    aliases: [givesense, sensegive]
+    permission: friendssmp.admin
   adminabuse:
     description: Oeffnet das Admin-Abuse-Menue (nur Owner/OP).
     usage: /adminabuse
