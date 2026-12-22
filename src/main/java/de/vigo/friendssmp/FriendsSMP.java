@@ -31,6 +31,7 @@ import de.vigo.friendssmp.home.HomeManager;
 import de.vigo.friendssmp.perk.PerkCommand;
 import de.vigo.friendssmp.perk.PerkListener;
 import de.vigo.friendssmp.perk.PerkManager;
+import de.vigo.friendssmp.perk.TeamChat;
 import de.vigo.friendssmp.rank.RankCommand;
 import de.vigo.friendssmp.rank.RankGUIListener;
 import de.vigo.friendssmp.rank.RankManager;
@@ -159,6 +160,8 @@ public final class FriendsSMP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ShadowScytheListener(shadowScythe), this);
         getServer().getPluginManager().registerEvents(new AdminAbuseListener(this, adminAbuse), this);
         getServer().getPluginManager().registerEvents(new PerkListener(this, perks), this);
+        TeamChat teamChat = new TeamChat();
+        getServer().getPluginManager().registerEvents(teamChat, this);
 
         // --- Commands ---
         AuctionCommand auctionCommand = new AuctionCommand(auction);
@@ -200,8 +203,10 @@ public final class FriendsSMP extends JavaPlugin {
 
         RankCommand rankCommand = new RankCommand(ranks, perks);
         setCommand("rang", rankCommand, rankCommand);
+        setCommand("tc", teamChat, null);
         PerkCommand perkCommand = new PerkCommand(perks);
-        for (String c : List.of("faehigkeiten", "werkbank", "ec", "nachtsicht", "todespunkt", "claimflug", "spur", "hut")) {
+        for (String c : List.of("faehigkeiten", "werkbank", "ec", "nachtsicht", "todespunkt", "claimflug", "spur", "hut",
+                "muell", "amboss", "schleifstein")) {
             setCommand(c, perkCommand, null);
         }
 

@@ -9,6 +9,9 @@ public enum Ability {
     NACHTSICHT("nachtsicht", "Nachtsicht", "/nachtsicht", "Schaltet Nachtsicht an/aus."),
     TODESPUNKT("todespunkt", "Todespunkt", "/todespunkt", "Zeigt, wo und wie weit weg du zuletzt gestorben bist."),
     CLAIMFLUG("claimflug", "Claim-Flug", "/claimflug", "Fliegen in eigenen und vertrauten Claims (nicht im Kampf)."),
+    MUELL("muell", "Muelleimer", "/muell", "Oeffnet einen Muelleimer zum Wegwerfen von Items."),
+    AMBOSS("amboss", "Amboss to go", "/amboss", "Oeffnet ueberall einen Amboss."),
+    SCHLEIFSTEIN("schleifstein", "Schleifstein to go", "/schleifstein", "Oeffnet ueberall einen Schleifstein."),
     SPUR("spur", "Partikel-Spur", "/spur", "Funkelnde Spur hinter dir (rein optisch)."),
     HUT("hut", "Hut", "/hut", "Setzt das Item in deiner Hand als Hut auf."),
     FEUERWERK("feuerwerk", "Join-Feuerwerk", "automatisch", "Feuerwerk und Ansage, wenn du joinst.");

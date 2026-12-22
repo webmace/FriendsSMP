@@ -188,7 +188,15 @@ public class PerkManager {
         if (!owns(id, key)) {
             return false;
         }
-        if (!isTier(key) && !ranks.giveRank(id, name, key)) {
+        // Team-Raenge (Sup/Mod/Mod+) bleiben im Ranks-Plugin immer gesetzt (Prefix, [TEAM], Ban-Rechte);
+        // ein anderer ausgeruesteter Rang wechselt dann nur die Faehigkeiten.
+        String team = bestTeamRank(id);
+        RankManager.RankOffer target = ranks.offer(key);
+        String ranksRank = isTier(key) ? null : key;
+        if (team != null && (target == null || !target.team())) {
+            ranksRank = team;
+        }
+        if (ranksRank != null && !ranks.giveRank(id, name, ranksRank)) {
             return false;
         }
         equipped.put(id, key);
@@ -200,6 +208,23 @@ public class PerkManager {
             refreshAbilities(online);
         }
         return true;
+    }
+
+    /** Hoechster besessener Team-Rang oder null. */
+    public String bestTeamRank(UUID player) {
+        String best = null;
+        int bestWeight = Integer.MIN_VALUE;
+        for (String id : owned(player)) {
+            RankManager.RankOffer o = ranks.offer(id);
+            if (o != null && o.team()) {
+                int w = ranks.bridge().weight(id);
+                if (best == null || w > bestWeight) {
+                    best = id;
+                    bestWeight = w;
+                }
+            }
+        }
+        return best;
     }
 
     /** Nimmt einen Rang weg; war er ausgeruestet, wird der beste verbleibende ausgeruestet. */
@@ -225,6 +250,9 @@ public class PerkManager {
             } else {
                 ranks.giveRank(id, name, "player");
             }
+        } else if (equipped.containsKey(id)) {
+            // z. B. Team-Rang weggenommen: Ranks-Rang neu abgleichen
+            equip(id, name, equipped.get(id));
         }
         save();
         applyTag(id);

@@ -32,7 +32,7 @@ public class RankManager {
     public static final String DEFAULT_ID = "default";
 
     public record RankOffer(String id, long price, int claims, int homes, Material icon, boolean secret,
-                            java.util.Set<Ability> abilities) {
+                            java.util.Set<Ability> abilities, boolean team) {
         public boolean buyable() {
             return price > 0;
         }
@@ -67,12 +67,13 @@ public class RankManager {
                         Math.max(0, section.getInt(key + ".homes", fallbackHomes)),
                         icon,
                         section.getBoolean(key + ".secret", false),
-                        parseAbilities(section.getStringList(key + ".abilities"), key, logger)));
+                        parseAbilities(section.getStringList(key + ".abilities"), key, logger),
+                        section.getBoolean(key + ".team", false)));
             }
         }
         RankOffer def = offers.get(DEFAULT_ID);
         this.fallback = def != null ? def
-                : new RankOffer(DEFAULT_ID, 0, 0, fallbackHomes, Material.STONE, false, java.util.EnumSet.noneOf(Ability.class));
+                : new RankOffer(DEFAULT_ID, 0, 0, fallbackHomes, Material.STONE, false, java.util.EnumSet.noneOf(Ability.class), false);
     }
 
     private static java.util.Set<Ability> parseAbilities(List<String> ids, String rank, Logger logger) {
@@ -307,6 +308,10 @@ public class RankManager {
                 lore.add(Msg.mm("<!italic><gray>Faehigkeit: <aqua>" + a.label() + " <dark_gray>(" + a.command() + ")"));
             }
             lore.add(Msg.mm("<!italic><dark_gray>---------------"));
+            if (offer != null && offer.team()) {
+                lore.add(Msg.mm("<!italic><red>Team-Rang: <gray>Team-Chat (/tc), Kick/Ban,"));
+                lore.add(Msg.mm("<!italic><gray>Prefix + [TEAM] bleiben immer aktiv."));
+            }
             if (equippedNow) {
                 lore.add(Msg.mm("<!italic><green><bold>✔ Ausgeruestet"));
             } else if (owned) {

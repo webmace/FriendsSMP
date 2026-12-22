@@ -40,6 +40,21 @@ public class PerkCommand implements CommandExecutor {
                     player.playSound(player.getLocation(), Sound.BLOCK_ENDER_CHEST_OPEN, 0.6f, 1f);
                 }
             }
+            case "muell" -> {
+                if (perks.require(player, Ability.MUELL)) {
+                    player.openInventory(org.bukkit.Bukkit.createInventory(null, 36, Msg.mm("<dark_red>Muelleimer <gray>(wird geloescht!)")));
+                }
+            }
+            case "amboss" -> {
+                if (perks.require(player, Ability.AMBOSS)) {
+                    player.openAnvil(null, true);
+                }
+            }
+            case "schleifstein" -> {
+                if (perks.require(player, Ability.SCHLEIFSTEIN)) {
+                    player.openGrindstone(null, true);
+                }
+            }
             case "nachtsicht" -> {
                 if (perks.require(player, Ability.NACHTSICHT)) {
                     boolean on = perks.toggleNightVision(player);

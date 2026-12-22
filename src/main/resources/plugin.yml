@@ -1,5 +1,5 @@
 name: FriendsSMP
-version: 1.4.0
+version: 1.5.0
 main: de.vigo.friendssmp.FriendsSMP
 api-version: '26.2'
 author: Vigo
@@ -98,6 +98,22 @@ commands:
     description: Fliegen in eigenen Claims an/aus (Rang-Faehigkeit).
     usage: /claimflug
     aliases: [cfly]
+  muell:
+    description: Muelleimer (Rang-Faehigkeit).
+    usage: /muell
+    aliases: [trash, muelleimer]
+  amboss:
+    description: Amboss to go (Rang-Faehigkeit).
+    usage: /amboss
+    aliases: [anvil]
+  schleifstein:
+    description: Schleifstein to go (Rang-Faehigkeit).
+    usage: /schleifstein
+    aliases: [grindstone]
+  tc:
+    description: Team-Chat (Sup/Mod/Mod+/Admin). Ohne Text - Modus an/aus. Oder Nachricht mit # beginnen.
+    usage: /tc [Nachricht]
+    aliases: [teamchat, team]
   spur:
     description: Partikel-Spur an/aus (Premium).
     usage: /spur
