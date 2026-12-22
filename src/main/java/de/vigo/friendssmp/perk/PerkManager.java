@@ -387,6 +387,22 @@ public class PerkManager {
         }
     }
 
+    public boolean inCombat(Player player) {
+        return combatUntil.getOrDefault(player.getUniqueId(), 0L) > System.currentTimeMillis();
+    }
+
+    private final Map<UUID, Long> healCooldown = new HashMap<>();
+
+    /** Restzeit der Heilung in Sekunden (0 = bereit). */
+    public long healCooldownSeconds(Player player) {
+        long until = healCooldown.getOrDefault(player.getUniqueId(), 0L);
+        return Math.max(0, (until - System.currentTimeMillis() + 999) / 1000);
+    }
+
+    public void startHealCooldown(Player player) {
+        healCooldown.put(player.getUniqueId(), System.currentTimeMillis() + 15 * 60_000L);
+    }
+
     public void quit(Player player) {
         if (claimFly.contains(player.getUniqueId())) {
             stopFlying(player, false);

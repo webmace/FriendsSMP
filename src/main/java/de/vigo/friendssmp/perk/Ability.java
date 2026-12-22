@@ -12,6 +12,9 @@ public enum Ability {
     MUELL("muell", "Muelleimer", "/muell", "Oeffnet einen Muelleimer zum Wegwerfen von Items."),
     AMBOSS("amboss", "Amboss to go", "/amboss", "Oeffnet ueberall einen Amboss."),
     SCHLEIFSTEIN("schleifstein", "Schleifstein to go", "/schleifstein", "Oeffnet ueberall einen Schleifstein."),
+    SCHMIEDE("schmiede", "Schmiede to go", "/schmiede", "Oeffnet ueberall einen Schmiedetisch (Netherite-Upgrade)."),
+    STEINMETZ("steinmetz", "Steinmetz to go", "/steinmetz", "Oeffnet ueberall eine Steinsaege."),
+    HEILEN("heilen", "Kaiserliche Heilung", "/heilen", "Volle Herzen und Hunger, alle 15 Minuten, nicht im Kampf."),
     SPUR("spur", "Partikel-Spur", "/spur", "Funkelnde Spur hinter dir (rein optisch)."),
     HUT("hut", "Hut", "/hut", "Setzt das Item in deiner Hand als Hut auf."),
     FEUERWERK("feuerwerk", "Join-Feuerwerk", "automatisch", "Feuerwerk und Ansage, wenn du joinst.");

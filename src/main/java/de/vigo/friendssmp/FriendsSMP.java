@@ -32,6 +32,7 @@ import de.vigo.friendssmp.perk.PerkCommand;
 import de.vigo.friendssmp.perk.PerkListener;
 import de.vigo.friendssmp.perk.PerkManager;
 import de.vigo.friendssmp.perk.TeamChat;
+import de.vigo.friendssmp.stack.StackSizeListener;
 import de.vigo.friendssmp.rank.RankCommand;
 import de.vigo.friendssmp.rank.RankGUIListener;
 import de.vigo.friendssmp.rank.RankManager;
@@ -160,6 +161,14 @@ public final class FriendsSMP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ShadowScytheListener(shadowScythe), this);
         getServer().getPluginManager().registerEvents(new AdminAbuseListener(this, adminAbuse), this);
         getServer().getPluginManager().registerEvents(new PerkListener(this, perks), this);
+        StackSizeListener stacks = new StackSizeListener(getConfig().isSet("stack-sizes")
+                ? getConfig().getConfigurationSection("stack-sizes")
+                : (getConfig().getDefaults() == null ? null : getConfig().getDefaults().getConfigurationSection("stack-sizes")),
+                getLogger());
+        if (!stacks.isEmpty()) {
+            getServer().getPluginManager().registerEvents(stacks, this);
+            stacks.start(this);
+        }
         TeamChat teamChat = new TeamChat();
         getServer().getPluginManager().registerEvents(teamChat, this);
 
@@ -206,7 +215,7 @@ public final class FriendsSMP extends JavaPlugin {
         setCommand("tc", teamChat, null);
         PerkCommand perkCommand = new PerkCommand(perks);
         for (String c : List.of("faehigkeiten", "werkbank", "ec", "nachtsicht", "todespunkt", "claimflug", "spur", "hut",
-                "muell", "amboss", "schleifstein")) {
+                "muell", "amboss", "schleifstein", "schmiede", "steinmetz", "heilen")) {
             setCommand(c, perkCommand, null);
         }
 
@@ -304,7 +313,39 @@ public final class FriendsSMP extends JavaPlugin {
      */
     private ConfigurationSection rankSection() {
         if (getConfig().isSet("ranks")) {
-            return getConfig().getConfigurationSection("ranks");
+            // Raenge aus der eigenen config.yml; neue Raenge aus der Jar ergaenzen (aeltere config.yml)
+            ConfigurationSection own = getConfig().getConfigurationSection("ranks");
+            ConfigurationSection defs = getConfig().getDefaults() == null
+                    ? null : getConfig().getDefaults().getConfigurationSection("ranks");
+            YamlConfiguration merged = new YamlConfiguration();
+            if (defs != null) {
+                for (String rank : defs.getKeys(false)) {
+                    if (own != null && own.isSet(rank)) {
+                        continue;
+                    }
+                    for (String key : defs.getKeys(true)) {
+                        if (key.startsWith(rank + ".") && !defs.isConfigurationSection(key)) {
+                            merged.set(key, defs.get(key));
+                        }
+                    }
+                }
+            }
+            if (own != null) {
+                for (String key : own.getKeys(true)) {
+                    if (!own.isConfigurationSection(key)) {
+                        merged.set(key, own.get(key));
+                    }
+                }
+                // fehlende Faehigkeiten-Listen alter Raenge aus der Jar
+                if (defs != null) {
+                    for (String rank : own.getKeys(false)) {
+                        if (!own.isSet(rank + ".abilities") && defs.isSet(rank + ".abilities")) {
+                            merged.set(rank + ".abilities", defs.getStringList(rank + ".abilities"));
+                        }
+                    }
+                }
+            }
+            return merged;
         }
         YamlConfiguration copy = new YamlConfiguration();
         ConfigurationSection defaults = getConfig().getDefaults() == null

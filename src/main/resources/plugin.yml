@@ -1,5 +1,5 @@
 name: FriendsSMP
-version: 1.5.0
+version: 1.6.0
 main: de.vigo.friendssmp.FriendsSMP
 api-version: '26.2'
 author: Vigo
@@ -110,6 +110,18 @@ commands:
     description: Schleifstein to go (Rang-Faehigkeit).
     usage: /schleifstein
     aliases: [grindstone]
+  schmiede:
+    description: Schmiedetisch to go (Rang-Faehigkeit).
+    usage: /schmiede
+    aliases: [smithing]
+  steinmetz:
+    description: Steinsaege to go (Rang-Faehigkeit).
+    usage: /steinmetz
+    aliases: [stonecutter, steinsaege]
+  heilen:
+    description: Volle Herzen und Hunger, alle 15 Minuten (Rang-Faehigkeit).
+    usage: /heilen
+    aliases: [heal]
   tc:
     description: Team-Chat (Sup/Mod/Mod+/Admin). Ohne Text - Modus an/aus. Oder Nachricht mit # beginnen.
     usage: /tc [Nachricht]

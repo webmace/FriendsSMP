@@ -55,6 +55,21 @@ public class PerkCommand implements CommandExecutor {
                     player.openGrindstone(null, true);
                 }
             }
+            case "schmiede" -> {
+                if (perks.require(player, Ability.SCHMIEDE)) {
+                    player.openSmithingTable(null, true);
+                }
+            }
+            case "steinmetz" -> {
+                if (perks.require(player, Ability.STEINMETZ)) {
+                    player.openStonecutter(null, true);
+                }
+            }
+            case "heilen" -> {
+                if (perks.require(player, Ability.HEILEN)) {
+                    heal(player);
+                }
+            }
             case "nachtsicht" -> {
                 if (perks.require(player, Ability.NACHTSICHT)) {
                     boolean on = perks.toggleNightVision(player);
@@ -122,6 +137,27 @@ public class PerkCommand implements CommandExecutor {
         double angle = Math.toDegrees(Math.atan2(-dx, dz));
         int idx = (int) Math.round(((angle + 360) % 360) / 45.0) % 8;
         Msg.send(player, "<gray>Letzter Todespunkt: " + where + " <gray>- <white>" + dist + " Bloecke<gray> Richtung <white>" + dirs[idx]);
+    }
+
+    private void heal(Player player) {
+        if (perks.inCombat(player)) {
+            Msg.send(player, "<red>Im Kampf geht das nicht.");
+            return;
+        }
+        long wait = perks.healCooldownSeconds(player);
+        if (wait > 0 && !player.hasPermission(PerkManager.ADMIN_PERM)) {
+            Msg.send(player, "<gray>Heilung wieder bereit in <white>" + (wait / 60) + ":" + String.format("%02d", wait % 60) + " Min<gray>.");
+            return;
+        }
+        org.bukkit.attribute.AttributeInstance max = player.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+        player.setHealth(max == null ? 20.0 : max.getValue());
+        player.setFoodLevel(20);
+        player.setSaturation(10f);
+        player.setFireTicks(0);
+        perks.startHealCooldown(player);
+        player.getWorld().spawnParticle(org.bukkit.Particle.HEART, player.getLocation().add(0, 2, 0), 6, 0.4, 0.3, 0.4, 0);
+        player.playSound(player.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 0.7f, 1.6f);
+        Msg.send(player, "<gold>Kaiserliche Heilung! <gray>(wieder in 15 Minuten)");
     }
 
     private void hat(Player player) {

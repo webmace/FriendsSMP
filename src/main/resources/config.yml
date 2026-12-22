@@ -78,6 +78,7 @@ economy:
 #   abilities : Faehigkeiten des Rangs (alle: "alle"). Moeglich:
 #     werkbank (/werkbank), enderkiste (/ec), nachtsicht (/nachtsicht), todespunkt (/todespunkt),
 #     claimflug (/claimflug), muell (/muell), amboss (/amboss), schleifstein (/schleifstein),
+#     schmiede (/schmiede), steinmetz (/steinmetz), heilen (/heilen, alle 15 Min.),
 #     spur (/spur), hut (/hut), feuerwerk (Join-Feuerwerk)
 # Man kann mehrere Raenge besitzen, aber nur der AUSGERUESTETE gibt Faehigkeiten und Prefix
 # (wechseln im /rang-Menue oder mit /rang ausruesten <Rang>). Homes und Claims gelten vom besten besessenen Rang.
@@ -92,15 +93,15 @@ ranks:
   legende: { price: 100000,  claims: 12, homes: 9,  icon: NETHER_STAR,   abilities: [werkbank, enderkiste, nachtsicht, todespunkt, claimflug] }
   held:    { price: 150000,  claims: 14, homes: 10, icon: GOLDEN_APPLE,  abilities: [werkbank, enderkiste, nachtsicht, todespunkt, claimflug, muell] }
   titan:   { price: 250000,  claims: 16, homes: 11, icon: HEAVY_CORE,    abilities: [werkbank, enderkiste, nachtsicht, todespunkt, claimflug, muell, amboss] }
-  mythos:  { price: 400000,  claims: 18, homes: 12, icon: DRAGON_HEAD,   abilities: [werkbank, enderkiste, nachtsicht, todespunkt, claimflug, muell, amboss, schleifstein] }
-  kaiser:  { price: 750000,  claims: 20, homes: 14, icon: ENCHANTED_GOLDEN_APPLE, abilities: [werkbank, enderkiste, nachtsicht, todespunkt, claimflug, muell, amboss, schleifstein, spur] }
+  mythos:  { price: 400000,  claims: 20, homes: 13, icon: DRAGON_HEAD,   abilities: [werkbank, enderkiste, nachtsicht, todespunkt, claimflug, muell, amboss, schleifstein, schmiede, steinmetz, spur] }
+  kaiser:  { price: 750000,  claims: 25, homes: 16, icon: ENCHANTED_GOLDEN_APPLE, abilities: [werkbank, enderkiste, nachtsicht, todespunkt, claimflug, muell, amboss, schleifstein, schmiede, steinmetz, spur, heilen, hut, feuerwerk] }
   # Team-Raenge (Helfer): nicht kaufbar, nur /rang give. team: true = Team-Chat (/tc), [TEAM] und
   # Kick/Ban-Rechte (stehen im Ranks-Plugin) bleiben aktiv, auch wenn ein anderer Rang ausgeruestet ist.
   sup:     { price: 0, claims: 5,  homes: 6,  icon: LIME_DYE,      secret: true, team: true, abilities: [werkbank, enderkiste] }
   mod:     { price: 0, claims: 7,  homes: 7,  icon: ORANGE_DYE,    secret: true, team: true, abilities: [werkbank, enderkiste, nachtsicht] }
   modplus: { price: 0, claims: 9,  homes: 8,  icon: RED_DYE,       secret: true, team: true, abilities: [werkbank, enderkiste, nachtsicht, todespunkt] }
   admin:   { price: 1000000, claims: 10, homes: 10, icon: REDSTONE_BLOCK, secret: true, abilities: [alle] }
-  owner:   { price: 0,       claims: 20, homes: 10, icon: GOLD_BLOCK,    abilities: [alle] }
+  owner:   { price: 0,       claims: 30, homes: 20, icon: GOLD_BLOCK,    abilities: [alle] }
 
 # Premium-Raenge Prime und Suprime (nur kosmetisch: Abzeichen, Spur, Hut, Feuerwerk).
 # Wie jeder Rang: besitzen + ausruesten. Ausgeruestet behaelt man den Prefix des letzten normalen Rangs.
@@ -177,3 +178,7 @@ web:
   # BlueMap-Karten, auf denen geclaimt werden kann: Karten-ID -> Weltname.
   maps:
     world: "world"
+
+# Hoehere Stapelgroessen (1-99). Item-ID: Groesse.
+stack-sizes:
+  TNT_MINECART: 99
