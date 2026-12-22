@@ -54,13 +54,17 @@ public class GraveManager {
         if (block == null) {
             return null;
         }
+        // Ersetzten Block merken (Wasser, Gras, Schnee ...), damit er beim Oeffnen zurueckkommt
+        Block target = block.getBlock();
+        String replaced = target.getType().isAir() ? null : target.getBlockData().getAsString();
         // Grabstein setzen
-        block.getBlock().setType(Material.CHEST);
+        target.setType(Material.CHEST, false);
 
         UUID holoId = spawnHologram(owner.getName(), block);
 
         Grave grave = new Grave(UUID.randomUUID(), owner.getUniqueId(), owner.getName(),
                 block, new ArrayList<>(items), xp, System.currentTimeMillis(), holoId);
+        grave.setReplacedBlock(replaced);
         graves.put(grave.getId(), grave);
         blockIndex.put(key(block), grave.getId());
         save();
@@ -92,11 +96,18 @@ public class GraveManager {
             }
             for (int dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx++) {
                 for (int dz = -SEARCH_RADIUS; dz <= SEARCH_RADIUS; dz++) {
+                    // Luft wird immer vor Wasser/Pflanzen/Schnee bevorzugt, damit nichts ersetzt wird
                     int dist = dx * dx + dy * dy + dz * dz;
                     if (dist >= bestDist) {
                         continue;
                     }
                     Block candidate = world.getBlockAt(x + dx, y + dy, z + dz);
+                    if (!candidate.getType().isAir()) {
+                        dist += 1_000;
+                        if (dist >= bestDist) {
+                            continue;
+                        }
+                    }
                     if (isFree(candidate)) {
                         best = candidate;
                         bestDist = dist;
@@ -173,7 +184,19 @@ public class GraveManager {
     public void remove(Grave grave) {
         Location block = grave.getBlock();
         if (block.getWorld() != null && block.getBlock().getType() == Material.CHEST) {
-            block.getBlock().setType(Material.AIR);
+            // Ursprünglichen Block zurücksetzen statt einfach Luft
+            org.bukkit.block.data.BlockData restore = null;
+            if (grave.getReplacedBlock() != null) {
+                try {
+                    restore = Bukkit.createBlockData(grave.getReplacedBlock());
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+            if (restore != null) {
+                block.getBlock().setBlockData(restore);
+            } else {
+                block.getBlock().setType(Material.AIR);
+            }
         }
         if (grave.getHologramId() != null) {
             Entity holo = Bukkit.getEntity(grave.getHologramId());
@@ -237,6 +260,7 @@ public class GraveManager {
                 }
             }
 
+            boolean moved = false;
             // Platz von einem anderen Grab oder Block belegt (Altdaten): Grab versetzen
             if (isGraveBlock(block)
                     || (block.getBlock().getType() != Material.CHEST && !isFree(block.getBlock()))) {
@@ -246,6 +270,7 @@ public class GraveManager {
                             + " - Position bleibt unveraendert.");
                 } else {
                     block = free;
+                    moved = true;
                     Entity oldHolo = holoId == null ? null : Bukkit.getEntity(holoId);
                     if (oldHolo != null) {
                         oldHolo.remove();
@@ -254,8 +279,12 @@ public class GraveManager {
                 }
             }
             // Grabstein-Block sicherstellen
+            String replacedNow = null;
             if (isFree(block.getBlock())) {
-                block.getBlock().setType(Material.CHEST);
+                if (!block.getBlock().getType().isAir()) {
+                    replacedNow = block.getBlock().getBlockData().getAsString();
+                }
+                block.getBlock().setType(Material.CHEST, false);
             }
             // Hologramm sicherstellen
             if (holoId == null || Bukkit.getEntity(holoId) == null) {
@@ -263,6 +292,7 @@ public class GraveManager {
             }
 
             Grave grave = new Grave(id, owner, ownerName, block, items, xp, created, holoId);
+            grave.setReplacedBlock(replacedNow != null || moved ? replacedNow : sec.getString("replaced"));
             graves.put(id, grave);
             blockIndex.putIfAbsent(key(block), id);
         }
@@ -284,6 +314,9 @@ public class GraveManager {
             cfg.set(base + ".items", grave.getItems());
             if (grave.getHologramId() != null) {
                 cfg.set(base + ".hologram", grave.getHologramId().toString());
+            }
+            if (grave.getReplacedBlock() != null) {
+                cfg.set(base + ".replaced", grave.getReplacedBlock());
             }
         }
         try {

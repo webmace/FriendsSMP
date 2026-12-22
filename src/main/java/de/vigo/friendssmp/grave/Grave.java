@@ -16,6 +16,8 @@ public class Grave {
     private final int xp;
     private final long createdAt;
     private UUID hologramId;
+    /** Block, der fuer die Grab-Kiste ersetzt wurde (z. B. Wasser, Gras, Schnee); null = Luft. */
+    private String replacedBlock;
 
     public Grave(UUID id, UUID owner, String ownerName, Location block,
                  List<ItemStack> items, int xp, long createdAt, UUID hologramId) {
@@ -59,6 +61,14 @@ public class Grave {
 
     public UUID getHologramId() {
         return hologramId;
+    }
+
+    public String getReplacedBlock() {
+        return replacedBlock;
+    }
+
+    public void setReplacedBlock(String replacedBlock) {
+        this.replacedBlock = replacedBlock;
     }
 
     public void setHologramId(UUID hologramId) {

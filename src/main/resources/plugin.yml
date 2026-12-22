@@ -1,5 +1,5 @@
 name: FriendsSMP
-version: 1.0.0
+version: 1.7.0
 main: de.vigo.friendssmp.FriendsSMP
 api-version: '26.2'
 author: Vigo
@@ -8,9 +8,9 @@ description: All-in-One SMP- und PvP-Plugin fuer einen privaten Freunde-Server (
 
 commands:
   tauschen:
-    description: Oeffnet die Item-Tauschboerse.
-    usage: /tauschen [erstellen <Material> <Anzahl> | abholen]
-    aliases: [trade, ah, shop]
+    description: Oeffnet die Boerse (kaufen/verkaufen fuer Taler).
+    usage: /ah [<Preis> | verkaufen [Preis] | abholen | tauschen <Material> <Anzahl>]
+    aliases: [trade, ah, auktionshaus]
   tpa:
     description: Bittet einen Spieler, sich zu dir teleportieren zu duerfen.
     usage: /tpa <Spieler>
@@ -71,9 +71,77 @@ commands:
     usage: /money [Spieler | give|take|set <Spieler> <Betrag>]
     aliases: [geld, balance, bal]
   rang:
-    description: Oeffnet das Menue zum Kaufen von Raengen.
-    usage: /rang
+    description: Raenge kaufen und ausruesten; Admins - /rang give <Spieler> <Rang>.
+    usage: /rang [ausruesten <Rang> | give <Spieler> <Rang> | entfernen <Spieler> <Rang>]
     aliases: [raenge, rangshop]
+  faehigkeiten:
+    description: Zeigt deine Rang-Faehigkeiten.
+    usage: /faehigkeiten
+    aliases: [perks, faehigkeit, skills]
+  werkbank:
+    description: Werkbank to go (Rang-Faehigkeit).
+    usage: /werkbank
+    aliases: [wb, craft]
+  ec:
+    description: Enderkiste to go (Rang-Faehigkeit).
+    usage: /ec
+    aliases: [enderkiste, enderchest]
+  nachtsicht:
+    description: Nachtsicht an/aus (Rang-Faehigkeit).
+    usage: /nachtsicht
+    aliases: [nv]
+  todespunkt:
+    description: Zeigt deinen letzten Todespunkt (Rang-Faehigkeit).
+    usage: /todespunkt
+    aliases: [tod, deathpoint]
+  claimflug:
+    description: Fliegen in eigenen Claims an/aus (Rang-Faehigkeit).
+    usage: /claimflug
+    aliases: [cfly]
+  muell:
+    description: Muelleimer (Rang-Faehigkeit).
+    usage: /muell
+    aliases: [trash, muelleimer]
+  amboss:
+    description: Amboss to go (Rang-Faehigkeit).
+    usage: /amboss
+    aliases: [anvil]
+  schleifstein:
+    description: Schleifstein to go (Rang-Faehigkeit).
+    usage: /schleifstein
+    aliases: [grindstone]
+  schmiede:
+    description: Schmiedetisch to go (Rang-Faehigkeit).
+    usage: /schmiede
+    aliases: [smithing]
+  steinmetz:
+    description: Steinsaege to go (Rang-Faehigkeit).
+    usage: /steinmetz
+    aliases: [stonecutter, steinsaege]
+  zaubertisch:
+    description: Zaubertisch to go, wie mit 15 Buecherregalen (Rang-Faehigkeit).
+    usage: /zaubertisch
+    aliases: [zt, enchant, verzaubern]
+  braustand:
+    description: Persoenlicher Braustand, braut weiter (Rang-Faehigkeit).
+    usage: /braustand
+    aliases: [brauen, brew]
+  heilen:
+    description: Volle Herzen und Hunger, alle 15 Minuten (Rang-Faehigkeit).
+    usage: /heilen
+    aliases: [heal]
+  tc:
+    description: Team-Chat (Sup/Mod/Mod+/Admin). Ohne Text - Modus an/aus. Oder Nachricht mit # beginnen.
+    usage: /tc [Nachricht]
+    aliases: [teamchat, team]
+  spur:
+    description: Partikel-Spur an/aus (Premium).
+    usage: /spur
+    aliases: [trail]
+  hut:
+    description: Item in der Hand als Hut tragen (Premium).
+    usage: /hut
+    aliases: [hat]
   kopfgeld:
     description: Zeigt das Kopfgeld auf Spielerkoepfe oder verkauft den Kopf in der Hand.
     usage: /kopfgeld [verkaufen | neuberechnen]
@@ -90,6 +158,11 @@ commands:
     description: Oeffnet das Schattensense-Menue (Rezept, Status, Admin-Umschalter).
     usage: /schattensense [an|aus|toggle|give]
     aliases: [scythe, sense]
+  sensegeben:
+    description: Gibt einem Spieler die Schattensense (nur Owner/OP).
+    usage: /sensegeben [Spieler] [Anzahl]
+    aliases: [givesense, sensegive]
+    permission: friendssmp.admin
   adminabuse:
     description: Oeffnet das Admin-Abuse-Menue (nur Owner/OP).
     usage: /adminabuse

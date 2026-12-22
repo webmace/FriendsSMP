@@ -27,6 +27,7 @@ public class RanksBridge {
     private Method getRankPrefix;
     private Method isRankFromOp;
     private Method setPlayerRank;
+    private Method setPlayerTag;
     private boolean warned;
 
     public RanksBridge(Logger logger) {
@@ -50,6 +51,11 @@ public class RanksBridge {
             getRankPrefix = c.getMethod("getRankPrefix", String.class);
             isRankFromOp = c.getMethod("isRankFromOp", boolean.class);
             setPlayerRank = c.getMethod("setPlayerRank", UUID.class, String.class, String.class);
+            try {
+                setPlayerTag = c.getMethod("setPlayerTag", UUID.class, String.class);
+            } catch (NoSuchMethodException e) {
+                setPlayerTag = null; // aeltere Ranks-Version: kein Premium-Abzeichen
+            }
             ranks = plugin;
             return true;
         } catch (NoSuchMethodException | LinkageError e) {
@@ -98,6 +104,21 @@ public class RanksBridge {
     public boolean setRank(Player player, String rankId) {
         Object r = call(setPlayerRank, player.getUniqueId(), player.getName(), rankId);
         return r instanceof Boolean b && b;
+    }
+
+    /** Rang auch fuer Offline-Spieler setzen. */
+    public boolean setRank(UUID player, String name, String rankId) {
+        Object r = call(setPlayerRank, player, name, rankId);
+        return r instanceof Boolean b && b;
+    }
+
+    /** Premium-Abzeichen vor dem Rang (braucht Ranks mit setPlayerTag). */
+    public boolean setTag(UUID player, String miniMessageTag) {
+        if (!isAvailable() || setPlayerTag == null) {
+            return false;
+        }
+        call(setPlayerTag, player, miniMessageTag);
+        return true;
     }
 
     private Object call(Method method, Object... args) {

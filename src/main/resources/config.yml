@@ -75,15 +75,51 @@ economy:
 #   homes  : maximale Anzahl Homes
 #   icon   : Item im /rang-Menue
 #   secret : true = nicht im /rang-Menue sichtbar (nur ueber secret-rank-command kaufbar)
+#   abilities : Faehigkeiten des Rangs (alle: "alle"). Moeglich:
+#     werkbank (/werkbank), enderkiste (/ec), nachtsicht (/nachtsicht), todespunkt (/todespunkt),
+#     claimflug (/claimflug), muell (/muell), amboss (/amboss), schleifstein (/schleifstein),
+#     schmiede (/schmiede), steinmetz (/steinmetz), zaubertisch (/zaubertisch), braustand (/braustand),
+#     heilen (/heilen, alle 15 Min.),
+#     spur (/spur), hut (/hut), feuerwerk (Join-Feuerwerk)
+# Man kann mehrere Raenge besitzen, aber nur der AUSGERUESTETE gibt Faehigkeiten und Prefix
+# (wechseln im /rang-Menue oder mit /rang ausruesten <Rang>). Homes und Claims gelten vom besten besessenen Rang.
+# Admins vergeben Raenge mit: /rang give <Spieler> <Rang>  (auch prime/suprime, siehe premium:)
+# und nehmen sie mit: /rang entfernen <Spieler> <Rang>
 ranks:
-  default: { price: 0,       claims: 0,  homes: 3 }
-  vip:     { price: 5000,    claims: 3,  homes: 5,  icon: EMERALD }
-  vipplus: { price: 15000,   claims: 5,  homes: 6,  icon: EMERALD_BLOCK }
-  mvp:     { price: 40000,   claims: 7,  homes: 7,  icon: DIAMOND }
-  mvpplus: { price: 75000,   claims: 9,  homes: 8,  icon: DIAMOND_BLOCK }
-  legende: { price: 100000,  claims: 12, homes: 9,  icon: NETHER_STAR }
-  admin:   { price: 1000000, claims: 10, homes: 10, icon: REDSTONE_BLOCK, secret: true }
-  owner:   { price: 0,       claims: 20, homes: 10, icon: GOLD_BLOCK }
+  default: { price: 0,       claims: 0,  homes: 3, abilities: [] }
+  vip:     { price: 5000,    claims: 3,  homes: 5,  icon: EMERALD,       abilities: [werkbank] }
+  vipplus: { price: 15000,   claims: 5,  homes: 6,  icon: EMERALD_BLOCK, abilities: [werkbank, enderkiste] }
+  mvp:     { price: 40000,   claims: 7,  homes: 7,  icon: DIAMOND,       abilities: [werkbank, enderkiste, nachtsicht] }
+  mvpplus: { price: 75000,   claims: 9,  homes: 8,  icon: DIAMOND_BLOCK, abilities: [werkbank, enderkiste, nachtsicht, todespunkt] }
+  legende: { price: 100000,  claims: 12, homes: 9,  icon: NETHER_STAR,   abilities: [werkbank, enderkiste, nachtsicht, todespunkt, claimflug] }
+  held:    { price: 150000,  claims: 14, homes: 10, icon: GOLDEN_APPLE,  abilities: [werkbank, enderkiste, nachtsicht, todespunkt, claimflug, muell] }
+  titan:   { price: 250000,  claims: 16, homes: 11, icon: HEAVY_CORE,    abilities: [werkbank, enderkiste, nachtsicht, todespunkt, claimflug, muell, amboss] }
+  mythos:  { price: 400000,  claims: 20, homes: 13, icon: DRAGON_HEAD,   abilities: [werkbank, enderkiste, nachtsicht, todespunkt, claimflug, muell, amboss, schleifstein, schmiede, steinmetz, zaubertisch, braustand, spur] }
+  kaiser:  { price: 750000,  claims: 25, homes: 16, icon: ENCHANTED_GOLDEN_APPLE, abilities: [werkbank, enderkiste, nachtsicht, todespunkt, claimflug, muell, amboss, schleifstein, schmiede, steinmetz, zaubertisch, braustand, spur, heilen, hut, feuerwerk] }
+  # Team-Raenge (Helfer): nicht kaufbar, nur /rang give. team: true = Team-Chat (/tc), [TEAM] und
+  # Kick/Ban-Rechte (stehen im Ranks-Plugin) bleiben aktiv, auch wenn ein anderer Rang ausgeruestet ist.
+  sup:     { price: 0, claims: 5,  homes: 6,  icon: LIME_DYE,      secret: true, team: true, abilities: [werkbank, enderkiste] }
+  mod:     { price: 0, claims: 7,  homes: 7,  icon: ORANGE_DYE,    secret: true, team: true, abilities: [werkbank, enderkiste, nachtsicht] }
+  modplus: { price: 0, claims: 9,  homes: 8,  icon: RED_DYE,       secret: true, team: true, abilities: [werkbank, enderkiste, nachtsicht, todespunkt] }
+  admin:   { price: 1000000, claims: 10, homes: 10, icon: REDSTONE_BLOCK, secret: true, abilities: [alle] }
+  owner:   { price: 0,       claims: 30, homes: 20, icon: GOLD_BLOCK,    abilities: [alle] }
+
+# Premium-Raenge Prime und Suprime (nur kosmetisch: Abzeichen, Spur, Hut, Feuerwerk).
+# Wie jeder Rang: besitzen + ausruesten. Ausgeruestet behaelt man den Prefix des letzten normalen Rangs.
+# Vergeben:  /rang give <Spieler> prime   bzw.  suprime      Wegnehmen:  /rang entfernen <Spieler> prime
+premium:
+  prime:
+    name: "Prime"
+    tag: "<aqua>✦</aqua> "
+    price: "4,99 €"
+    icon: AMETHYST_SHARD
+    abilities: [spur]
+  suprime:
+    name: "Suprime"
+    tag: "<gradient:#FF55FF:#FFAA00>✦✦</gradient> "
+    price: "9,99 €"
+    icon: NETHER_STAR
+    abilities: [spur, hut, feuerwerk]
 
 # Geheimer Befehl zum Kaufen eines versteckten Rangs (taucht nicht in Tab-Complete auf).
 secret-rank-command:
@@ -143,3 +179,7 @@ web:
   # BlueMap-Karten, auf denen geclaimt werden kann: Karten-ID -> Weltname.
   maps:
     world: "world"
+
+# Hoehere Stapelgroessen (1-99). Item-ID: Groesse.
+stack-sizes:
+  TNT_MINECART: 99

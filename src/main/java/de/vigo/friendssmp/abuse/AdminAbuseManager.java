@@ -18,7 +18,10 @@ import org.bukkit.scheduler.BukkitTask;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Verwaltet das Admin-Abuse-Menue (nur Owner/OP):
@@ -30,6 +33,7 @@ public class AdminAbuseManager {
 
     public static final String ADMIN_PERM = "friendssmp.admin";
 
+    public static final int SLOT_EXPLOSION_SHIELD = 4;
     public static final int SLOT_DOUBLE_BOUNTY = 11;
     public static final int SLOT_KEEP_INVENTORY = 13;
     public static final int SLOT_STRENGTH_STATUS = 15;
@@ -46,6 +50,8 @@ public class AdminAbuseManager {
     private boolean doubleBounty;
     private boolean keepInventory;
     private long strengthUntilMillis;
+    /** Spieler, die den Explosionsschutz fuer sich selbst aktiviert haben. */
+    private final Set<UUID> explosionShield = new HashSet<>();
     private BukkitTask strengthExpireTask;
 
     public AdminAbuseManager(Plugin plugin) {
@@ -71,6 +77,27 @@ public class AdminAbuseManager {
     }
 
     // ------------------------------------------------------------ Aktionen
+
+    public boolean hasExplosionShield(UUID player) {
+        return explosionShield.contains(player);
+    }
+
+    /** Schaltet den Explosionsschutz NUR fuer diesen Spieler um (keine Server-Nachricht). */
+    public boolean toggleExplosionShield(Player player) {
+        boolean now;
+        if (explosionShield.remove(player.getUniqueId())) {
+            now = false;
+            Msg.send(player, "<yellow>💥 Explosionsschutz fuer dich <red><bold>AUS</bold><yellow>.");
+            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, 0.8f);
+        } else {
+            explosionShield.add(player.getUniqueId());
+            now = true;
+            Msg.send(player, "<yellow>💥 Explosionsschutz fuer dich <green><bold>AN</bold><yellow> - Explosionen lassen dir immer mindestens 1 Herz.");
+            player.playSound(player.getLocation(), Sound.ITEM_TOTEM_USE, 0.5f, 1.4f);
+        }
+        save();
+        return now;
+    }
 
     public boolean toggleDoubleBounty() {
         this.doubleBounty = !this.doubleBounty;
@@ -177,6 +204,23 @@ public class AdminAbuseManager {
         for (int i = 0; i < inv.getSize(); i++) {
             inv.setItem(i, filler);
         }
+
+        // Explosionsschutz (nur fuer den Spieler, der das Menue gerade benutzt)
+        boolean shield = explosionShield.contains(player.getUniqueId());
+        inv.setItem(SLOT_EXPLOSION_SHIELD, buildItem(
+                shield ? Material.TNT : Material.GUNPOWDER,
+                "<yellow><bold>Explosionsschutz (nur du)</bold>",
+                List.of(
+                        "<gray>Status: " + (shield ? "<green><bold>AN" : "<red><bold>AUS"),
+                        "<gray>Du ueberlebst jede Explosion",
+                        "<gray>(TNT, Creeper, Kristall, Anker, Bett)",
+                        "<gray>mit mindestens <red>1 Herz<gray>.",
+                        "<gray>Gilt nur fuer dich, nicht fuer andere.",
+                        "<dark_gray>---------------",
+                        "<yellow>Klicken zum Umschalten"
+                ),
+                shield
+        ));
 
         // Doppeltes Kopfgeld
         inv.setItem(SLOT_DOUBLE_BOUNTY, buildItem(
@@ -295,12 +339,23 @@ public class AdminAbuseManager {
         YamlConfiguration cfg = YamlConfiguration.loadConfiguration(stateFile);
         this.doubleBounty = cfg.getBoolean("double-bounty", false);
         this.keepInventory = cfg.getBoolean("keep-inventory", false);
+        for (String s : cfg.getStringList("explosion-shield")) {
+            try {
+                explosionShield.add(UUID.fromString(s));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
     }
 
     public void save() {
         YamlConfiguration cfg = new YamlConfiguration();
         cfg.set("double-bounty", doubleBounty);
         cfg.set("keep-inventory", keepInventory);
+        List<String> shieldList = new ArrayList<>();
+        for (UUID id : explosionShield) {
+            shieldList.add(id.toString());
+        }
+        cfg.set("explosion-shield", shieldList);
         try {
             if (!stateFile.getParentFile().exists()) {
                 stateFile.getParentFile().mkdirs();

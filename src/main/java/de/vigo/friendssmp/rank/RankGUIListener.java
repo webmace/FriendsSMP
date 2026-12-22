@@ -29,8 +29,8 @@ public class RankGUIListener implements Listener {
         }
         String rankId = holder.rankAt(event.getSlot());
         if (rankId != null) {
-            player.closeInventory();
-            ranks.purchase(player, rankId);
+            ranks.click(player, rankId);
+            ranks.openMenu(player);
         }
     }
 

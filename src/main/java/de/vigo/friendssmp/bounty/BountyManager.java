@@ -119,6 +119,16 @@ public class BountyManager {
 
     // ------------------------------------------------------------ Verkauf
 
+    /** Kopfgeld fuer EINEN Kopf (inkl. 2x-Bonus) oder -1, wenn kein Kopfgeld-Kopf. */
+    public long headValue(ItemStack item) {
+        if (item == null || item.getType() != Material.PLAYER_HEAD || !(item.getItemMeta() instanceof SkullMeta meta)) {
+            return -1;
+        }
+        OfflinePlayer owner = meta.getOwningPlayer();
+        Long value = owner == null ? null : values.get(owner.getUniqueId());
+        return value == null ? -1 : value * multiplier();
+    }
+
     /** Verkauft den Kopf-Stapel in der Haupthand. */
     public void sell(Player player) {
         ItemStack hand = player.getInventory().getItemInMainHand();

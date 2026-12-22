@@ -28,6 +28,12 @@ import de.vigo.friendssmp.grave.GraveListener;
 import de.vigo.friendssmp.grave.GraveManager;
 import de.vigo.friendssmp.home.HomeCommand;
 import de.vigo.friendssmp.home.HomeManager;
+import de.vigo.friendssmp.perk.PerkCommand;
+import de.vigo.friendssmp.perk.PerkListener;
+import de.vigo.friendssmp.perk.PerkManager;
+import de.vigo.friendssmp.perk.PortableStations;
+import de.vigo.friendssmp.perk.TeamChat;
+import de.vigo.friendssmp.stack.StackSizeListener;
 import de.vigo.friendssmp.rank.RankCommand;
 import de.vigo.friendssmp.rank.RankGUIListener;
 import de.vigo.friendssmp.rank.RankManager;
@@ -76,6 +82,7 @@ public final class FriendsSMP extends JavaPlugin {
     private WarmupManager warmup;
     private AdminAbuseManager adminAbuse;
     private ShadowScytheManager shadowScythe;
+    private PerkManager perks;
 
     @Override
     public void onEnable() {
@@ -88,7 +95,6 @@ public final class FriendsSMP extends JavaPlugin {
 
         // --- Manager ---
         this.warmup = new WarmupManager(this);
-        this.auction = new AuctionManager(this);
         this.spawn = new SpawnManager(this, getConfig().getDouble("lobby.protection-radius", 30));
         this.arena = new ArenaManager(this);
         this.graves = new GraveManager(this, getConfig().getLong("grave.public-after-seconds", 1800));
@@ -99,6 +105,7 @@ public final class FriendsSMP extends JavaPlugin {
         this.economy = new EconomyManager(this,
                 getConfig().getString("economy.currency-name", "Taler"),
                 getConfig().getLong("economy.starting-balance", 0));
+        this.auction = new AuctionManager(this, economy);
         RankManager ranks = new RankManager(new RanksBridge(getLogger()), economy,
                 rankSection(), getConfig().getInt("homes.max-per-player", 3), getLogger());
         this.homes = new HomeManager(this, warmup, ranks::maxHomes, warmupSeconds);
@@ -112,11 +119,17 @@ public final class FriendsSMP extends JavaPlugin {
                 getConfig().getString("bounty.top-player", "webmace"),
                 getConfig().getDouble("bounty.top-factor", 1.5)),
                 adminAbuse::isDoubleBounty);
+        auction.setBounty(bounty);
+        this.perks = new PerkManager(this, ranks, getConfig().isSet("premium")
+                ? getConfig().getConfigurationSection("premium")
+                : (getConfig().getDefaults() == null ? null : getConfig().getDefaults().getConfigurationSection("premium")));
+        ranks.setPerks(perks);
         List<String> claimWorlds = getConfig().isSet("claims.worlds")
                 ? getConfig().getStringList("claims.worlds") : List.of(survivalWorld);
         this.claims = new ClaimManager(this, ranks, economy, spawn, claimWorlds,
                 getConfig().getInt("claims.max-distance", 8),
                 getConfig().getBoolean("claims.block-mob-griefing", true));
+        perks.setClaims(claims);
 
         TpaManager tpa = new TpaManager(this, warmup, expireSeconds, warmupSeconds);
 
@@ -148,6 +161,17 @@ public final class FriendsSMP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ClaimBorderListener(claims), this);
         getServer().getPluginManager().registerEvents(new ShadowScytheListener(shadowScythe), this);
         getServer().getPluginManager().registerEvents(new AdminAbuseListener(this, adminAbuse), this);
+        getServer().getPluginManager().registerEvents(new PerkListener(this, perks), this);
+        StackSizeListener stacks = new StackSizeListener(getConfig().isSet("stack-sizes")
+                ? getConfig().getConfigurationSection("stack-sizes")
+                : (getConfig().getDefaults() == null ? null : getConfig().getDefaults().getConfigurationSection("stack-sizes")),
+                getLogger());
+        if (!stacks.isEmpty()) {
+            getServer().getPluginManager().registerEvents(stacks, this);
+            stacks.start(this);
+        }
+        TeamChat teamChat = new TeamChat();
+        getServer().getPluginManager().registerEvents(teamChat, this);
 
         // --- Commands ---
         AuctionCommand auctionCommand = new AuctionCommand(auction);
@@ -187,7 +211,16 @@ public final class FriendsSMP extends JavaPlugin {
         MoneyCommand moneyCommand = new MoneyCommand(economy);
         setCommand("money", moneyCommand, moneyCommand);
 
-        setCommand("rang", new RankCommand(ranks), null);
+        RankCommand rankCommand = new RankCommand(ranks, perks);
+        setCommand("rang", rankCommand, rankCommand);
+        setCommand("tc", teamChat, null);
+        PortableStations stations = new PortableStations(this);
+        getServer().getPluginManager().registerEvents(stations, this);
+        PerkCommand perkCommand = new PerkCommand(perks, stations);
+        for (String c : List.of("faehigkeiten", "werkbank", "ec", "nachtsicht", "todespunkt", "claimflug", "spur", "hut",
+                "muell", "amboss", "schleifstein", "schmiede", "steinmetz", "heilen", "zaubertisch", "braustand")) {
+            setCommand(c, perkCommand, null);
+        }
 
         BountyCommand bountyCommand = new BountyCommand(bounty, economy);
         setCommand("kopfgeld", bountyCommand, bountyCommand);
@@ -197,6 +230,7 @@ public final class FriendsSMP extends JavaPlugin {
 
         ShadowScytheCommand scytheCommand = new ShadowScytheCommand(shadowScythe);
         setCommand("schattensense", scytheCommand, scytheCommand);
+        setCommand("sensegeben", scytheCommand, scytheCommand);
 
         setCommand("adminabuse", new AdminAbuseCommand(adminAbuse), null);
 
@@ -222,6 +256,8 @@ public final class FriendsSMP extends JavaPlugin {
         }
 
         stats.start();
+        perks.start();
+        getServer().getOnlinePlayers().forEach(p -> perks.applyTag(p.getUniqueId()));
         getLogger().info("FriendsSMP aktiviert.");
     }
 
@@ -267,6 +303,9 @@ public final class FriendsSMP extends JavaPlugin {
         if (adminAbuse != null) {
             adminAbuse.shutdown();
         }
+        if (perks != null) {
+            perks.shutdown();
+        }
         getLogger().info("FriendsSMP deaktiviert.");
     }
 
@@ -277,7 +316,39 @@ public final class FriendsSMP extends JavaPlugin {
      */
     private ConfigurationSection rankSection() {
         if (getConfig().isSet("ranks")) {
-            return getConfig().getConfigurationSection("ranks");
+            // Raenge aus der eigenen config.yml; neue Raenge aus der Jar ergaenzen (aeltere config.yml)
+            ConfigurationSection own = getConfig().getConfigurationSection("ranks");
+            ConfigurationSection defs = getConfig().getDefaults() == null
+                    ? null : getConfig().getDefaults().getConfigurationSection("ranks");
+            YamlConfiguration merged = new YamlConfiguration();
+            if (defs != null) {
+                for (String rank : defs.getKeys(false)) {
+                    if (own != null && own.isSet(rank)) {
+                        continue;
+                    }
+                    for (String key : defs.getKeys(true)) {
+                        if (key.startsWith(rank + ".") && !defs.isConfigurationSection(key)) {
+                            merged.set(key, defs.get(key));
+                        }
+                    }
+                }
+            }
+            if (own != null) {
+                for (String key : own.getKeys(true)) {
+                    if (!own.isConfigurationSection(key)) {
+                        merged.set(key, own.get(key));
+                    }
+                }
+                // fehlende Faehigkeiten-Listen alter Raenge aus der Jar
+                if (defs != null) {
+                    for (String rank : own.getKeys(false)) {
+                        if (!own.isSet(rank + ".abilities") && defs.isSet(rank + ".abilities")) {
+                            merged.set(rank + ".abilities", defs.getStringList(rank + ".abilities"));
+                        }
+                    }
+                }
+            }
+            return merged;
         }
         YamlConfiguration copy = new YamlConfiguration();
         ConfigurationSection defaults = getConfig().getDefaults() == null
