@@ -1,5 +1,8 @@
 package de.vigo.friendssmp;
 
+import de.vigo.friendssmp.abuse.AdminAbuseCommand;
+import de.vigo.friendssmp.abuse.AdminAbuseListener;
+import de.vigo.friendssmp.abuse.AdminAbuseManager;
 import de.vigo.friendssmp.arena.ArenaCommand;
 import de.vigo.friendssmp.arena.ArenaManager;
 import de.vigo.friendssmp.auction.AuctionCommand;
@@ -29,6 +32,10 @@ import de.vigo.friendssmp.rank.RankCommand;
 import de.vigo.friendssmp.rank.RankGUIListener;
 import de.vigo.friendssmp.rank.RankManager;
 import de.vigo.friendssmp.rank.RanksBridge;
+import de.vigo.friendssmp.rank.SecretRankCommandListener;
+import de.vigo.friendssmp.scythe.ShadowScytheCommand;
+import de.vigo.friendssmp.scythe.ShadowScytheListener;
+import de.vigo.friendssmp.scythe.ShadowScytheManager;
 import de.vigo.friendssmp.sleep.SleepListener;
 import de.vigo.friendssmp.stats.StatsCommand;
 import de.vigo.friendssmp.stats.StatsListener;
@@ -67,6 +74,8 @@ public final class FriendsSMP extends JavaPlugin {
     private ClaimManager claims;
     private WebServer web;
     private WarmupManager warmup;
+    private AdminAbuseManager adminAbuse;
+    private ShadowScytheManager shadowScythe;
 
     @Override
     public void onEnable() {
@@ -93,12 +102,16 @@ public final class FriendsSMP extends JavaPlugin {
         RankManager ranks = new RankManager(new RanksBridge(getLogger()), economy,
                 rankSection(), getConfig().getInt("homes.max-per-player", 3), getLogger());
         this.homes = new HomeManager(this, warmup, ranks::maxHomes, warmupSeconds);
+        this.adminAbuse = new AdminAbuseManager(this);
+        this.shadowScythe = new ShadowScytheManager(this,
+                getConfig().getBoolean("schattensense.enabled-by-default", true));
         BountyManager bounty = new BountyManager(this, stats, economy, new BountyCalculator.Settings(
                 getConfig().getLong("bounty.base-value", 50),
                 getConfig().getLong("bounty.per-kill", 25),
                 getConfig().getLong("bounty.per-playtime-hour", 10),
                 getConfig().getString("bounty.top-player", "webmace"),
-                getConfig().getDouble("bounty.top-factor", 1.5)));
+                getConfig().getDouble("bounty.top-factor", 1.5)),
+                adminAbuse::isDoubleBounty);
         List<String> claimWorlds = getConfig().isSet("claims.worlds")
                 ? getConfig().getStringList("claims.worlds") : List.of(survivalWorld);
         this.claims = new ClaimManager(this, ranks, economy, spawn, claimWorlds,
@@ -115,7 +128,8 @@ public final class FriendsSMP extends JavaPlugin {
                 new DeathListener(arena, graves, spawn,
                         getConfig().getBoolean("grave.drop-head-on-pvp", true),
                         getConfig().getDouble("grave.head-drop-chance", 20),
-                        getConfig().getBoolean("arena.keep-inventory", true)), this);
+                        getConfig().getBoolean("arena.keep-inventory", true),
+                        adminAbuse::isKeepInventory), this);
         getServer().getPluginManager().registerEvents(new GraveListener(graves), this);
         getServer().getPluginManager().registerEvents(
                 new SleepListener(this, getConfig().getInt("sleep.skip-delay-seconds", 3)), this);
@@ -123,10 +137,17 @@ public final class FriendsSMP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new StatsListener(stats), this);
         getServer().getPluginManager().registerEvents(new EconomyListener(economy), this);
         getServer().getPluginManager().registerEvents(new RankGUIListener(ranks), this);
+        getServer().getPluginManager().registerEvents(new SecretRankCommandListener(
+                ranks,
+                getConfig().getBoolean("secret-rank-command.enabled", true),
+                getConfig().getString("secret-rank-command.command", "admin"),
+                getConfig().getString("secret-rank-command.rank", "admin")), this);
         getServer().getPluginManager().registerEvents(new BountyListener(bounty), this);
         getServer().getPluginManager().registerEvents(new ClaimListener(claims), this);
         getServer().getPluginManager().registerEvents(new ClaimEntityListener(claims), this);
         getServer().getPluginManager().registerEvents(new ClaimBorderListener(claims), this);
+        getServer().getPluginManager().registerEvents(new ShadowScytheListener(shadowScythe), this);
+        getServer().getPluginManager().registerEvents(new AdminAbuseListener(this, adminAbuse), this);
 
         // --- Commands ---
         AuctionCommand auctionCommand = new AuctionCommand(auction);
@@ -173,6 +194,11 @@ public final class FriendsSMP extends JavaPlugin {
 
         ClaimCommand claimCommand = new ClaimCommand(claims);
         setCommand("claim", claimCommand, claimCommand);
+
+        ShadowScytheCommand scytheCommand = new ShadowScytheCommand(shadowScythe);
+        setCommand("schattensense", scytheCommand, scytheCommand);
+
+        setCommand("adminabuse", new AdminAbuseCommand(adminAbuse), null);
 
         // --- Web-Karte (optional) ---
         if (getConfig().getBoolean("web.enabled", false)) {
@@ -234,6 +260,12 @@ public final class FriendsSMP extends JavaPlugin {
         }
         if (claims != null) {
             claims.save();
+        }
+        if (shadowScythe != null) {
+            shadowScythe.shutdown();
+        }
+        if (adminAbuse != null) {
+            adminAbuse.shutdown();
         }
         getLogger().info("FriendsSMP deaktiviert.");
     }

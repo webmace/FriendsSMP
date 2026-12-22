@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 /**
  * Kopfgeld auf Spielerkoepfe. Die Werte sind ein gespeicherter Schnappschuss
@@ -34,6 +35,7 @@ public class BountyManager {
     private final StatsManager stats;
     private final EconomyManager economy;
     private final BountyCalculator.Settings settings;
+    private final BooleanSupplier doubleBountyActive;
     private final File file;
 
     /** Absteigend nach Wert sortiert. */
@@ -41,16 +43,25 @@ public class BountyManager {
     private final Map<UUID, String> names = new HashMap<>();
 
     public BountyManager(Plugin plugin, StatsManager stats, EconomyManager economy,
-                         BountyCalculator.Settings settings) {
+                         BountyCalculator.Settings settings, BooleanSupplier doubleBountyActive) {
         this.plugin = plugin;
         this.stats = stats;
         this.economy = economy;
         this.settings = settings;
+        this.doubleBountyActive = doubleBountyActive != null ? doubleBountyActive : () -> false;
         this.file = new File(plugin.getDataFolder(), "bounty.yml");
         load();
         if (values.isEmpty()) {
             recalculate();
         }
+    }
+
+    public boolean isDoubleBountyActive() {
+        return doubleBountyActive.getAsBoolean();
+    }
+
+    public long multiplier() {
+        return isDoubleBountyActive() ? 2L : 1L;
     }
 
     public boolean isKnown(UUID id) {
@@ -122,14 +133,16 @@ public class BountyManager {
             return;
         }
         int amount = hand.getAmount();
-        long total = value * amount;
+        long mult = multiplier();
+        long total = value * amount * mult;
         player.getInventory().setItemInMainHand(null);
         economy.deposit(player.getUniqueId(), total);
 
         player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
+        String bonus = mult > 1 ? " <yellow>(2x Kopfgeld!)" : "";
         Msg.send(player, "<green>Du hast " + (amount > 1 ? amount + " Koepfe" : "den Kopf")
                 + " von <white>" + nameOf(owner.getUniqueId()) + "<green> fuer <gold>"
-                + economy.format(total) + "<green> verkauft.");
+                + economy.format(total) + "<green> verkauft." + bonus);
     }
 
     // ------------------------------------------------------------ Persistierung

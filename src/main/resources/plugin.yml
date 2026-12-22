@@ -86,8 +86,17 @@ commands:
     description: Schickt dir einen Anmelde-Link fuer die Web-Karte.
     usage: /karte
     aliases: [map, webkarte]
+  schattensense:
+    description: Oeffnet das Schattensense-Menue (Rezept, Status, Admin-Umschalter).
+    usage: /schattensense [an|aus|toggle|give]
+    aliases: [scythe, sense]
+  adminabuse:
+    description: Oeffnet das Admin-Abuse-Menue (nur Owner/OP).
+    usage: /adminabuse
+    aliases: [abuse, adminmenu]
+    permission: friendssmp.admin
 
 permissions:
   friendssmp.admin:
-    description: Admin-Rechte fuer FriendsSMP (End-Freischaltung, Lobby/Arena-Setup, Statistik-Waende).
+    description: Owner-/OP-Rechte fuer FriendsSMP (End-Freischaltung, Lobby/Arena-Setup, Statistik-Waende, Schattensense, Admin-Abuse).
     default: op

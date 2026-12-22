@@ -61,11 +61,13 @@ public class BountyCommand implements CommandExecutor, TabCompleter {
             Msg.send(sender, "<gray>Noch keine Kopfgelder.");
             return;
         }
-        Msg.send(sender, "<gold>Kopfgeld auf Spielerkoepfe:");
+        long mult = bounty.multiplier();
+        Msg.send(sender, "<gold>Kopfgeld auf Spielerkoepfe:"
+                + (mult > 1 ? " <yellow><bold>(⚡ 2x AKTIV!)</bold>" : ""));
         int rank = 1;
         for (Map.Entry<UUID, Long> e : values.entrySet()) {
             Msg.raw(sender, "<gray>" + rank++ + ". <white>" + bounty.nameOf(e.getKey())
-                    + " <dark_gray>- <gold>" + economy.format(e.getValue()));
+                    + " <dark_gray>- <gold>" + economy.format(e.getValue() * mult));
         }
         Msg.raw(sender, "<gray>Kopf in die Hand nehmen und <white>/kopfgeld verkaufen<gray> nutzen.");
     }

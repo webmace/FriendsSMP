@@ -69,14 +69,32 @@ economy:
 # Kaufbare Raenge und ihre Vorteile.
 # Der Schluessel ist die Rang-ID aus dem Ranks-Plugin (plugins/Ranks/config.yml),
 # dort werden Prefix, Farbe und Gewicht festgelegt.
-# "default" gilt fuer alle Raenge, die hier nicht aufgefuehrt sind (z. B. player, admin, owner).
+# "default" gilt fuer alle Raenge, die hier nicht aufgefuehrt sind.
 #   price  : Preis in der Waehrung (0 = nicht kaufbar)
 #   claims : Anzahl Chunks, die geclaimt werden duerfen
 #   homes  : maximale Anzahl Homes
 #   icon   : Item im /rang-Menue
+#   secret : true = nicht im /rang-Menue sichtbar (nur ueber secret-rank-command kaufbar)
 ranks:
-  default: { price: 0,    claims: 0, homes: 3 }
-  vip:     { price: 1000, claims: 3, homes: 5, icon: EMERALD }
+  default: { price: 0,       claims: 0,  homes: 3 }
+  vip:     { price: 5000,    claims: 3,  homes: 5,  icon: EMERALD }
+  vipplus: { price: 15000,   claims: 5,  homes: 6,  icon: EMERALD_BLOCK }
+  mvp:     { price: 40000,   claims: 7,  homes: 7,  icon: DIAMOND }
+  mvpplus: { price: 75000,   claims: 9,  homes: 8,  icon: DIAMOND_BLOCK }
+  legende: { price: 100000,  claims: 12, homes: 9,  icon: NETHER_STAR }
+  admin:   { price: 1000000, claims: 10, homes: 10, icon: REDSTONE_BLOCK, secret: true }
+  owner:   { price: 0,       claims: 20, homes: 10, icon: GOLD_BLOCK }
+
+# Geheimer Befehl zum Kaufen eines versteckten Rangs (taucht nicht in Tab-Complete auf).
+secret-rank-command:
+  enabled: true
+  command: "admin"
+  rank: "admin"
+
+# Schattensense (Trophaeen-Waffe aus dem Enderdrachenei).
+# Ob sie aktiv ist, kann jederzeit ingame per /schattensense umgeschaltet werden.
+schattensense:
+  enabled-by-default: true
 
 # Kopfgeld auf Spielerkoepfe (Koepfe droppen bei PvP-Toden, siehe grave.drop-head-on-pvp
 # und grave.head-drop-chance).

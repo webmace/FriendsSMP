@@ -23,6 +23,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.BooleanSupplier;
 
 public class DeathListener implements Listener {
 
@@ -32,27 +33,31 @@ public class DeathListener implements Listener {
     private final boolean dropHeadOnPvp;
     private final double headDropChance;
     private final boolean arenaKeepInventory;
+    private final BooleanSupplier globalKeepInventory;
 
     private final Set<java.util.UUID> arenaDeaths = new HashSet<>();
 
     public DeathListener(ArenaManager arena, GraveManager graves, SpawnManager spawn,
-                         boolean dropHeadOnPvp, double headDropChancePercent, boolean arenaKeepInventory) {
+                         boolean dropHeadOnPvp, double headDropChancePercent, boolean arenaKeepInventory,
+                         BooleanSupplier globalKeepInventory) {
         this.arena = arena;
         this.graves = graves;
         this.spawn = spawn;
         this.dropHeadOnPvp = dropHeadOnPvp;
         this.headDropChance = Math.clamp(headDropChancePercent, 0.0, 100.0) / 100.0;
         this.arenaKeepInventory = arenaKeepInventory;
+        this.globalKeepInventory = globalKeepInventory != null ? globalKeepInventory : () -> false;
     }
 
     @EventHandler
     public void onDeath(PlayerDeathEvent event) {
         Player victim = event.getEntity();
         Location deathLoc = victim.getLocation();
+        boolean keepAll = globalKeepInventory.getAsBoolean();
 
         // --- Arena: kein Grab, kein Kopf, Respawn in der Lobby ---
         if (arena.isInArena(deathLoc)) {
-            if (arenaKeepInventory) {
+            if (arenaKeepInventory || keepAll) {
                 // Keine Item-/XP-Verluste
                 event.setKeepInventory(true);
                 event.getDrops().clear();
@@ -61,6 +66,17 @@ public class DeathListener implements Listener {
             }
             // sonst: Items/XP droppen ganz normal (Vanilla) in der Arena
             arenaDeaths.add(victim.getUniqueId());
+            return;
+        }
+
+        // --- Globales Inventar behalten (Admin-Abuse): KEINE Grab-Kiste erstellen ---
+        if (keepAll) {
+            event.setKeepInventory(true);
+            event.getDrops().clear();
+            event.setKeepLevel(true);
+            event.setDroppedExp(0);
+            Msg.send(victim, "<aqua>Inventar behalten ist aktiv - du hast deine Items und XP behalten.");
+            maybeDropPvpHead(victim, deathLoc);
             return;
         }
 
@@ -78,11 +94,17 @@ public class DeathListener implements Listener {
                     deathLoc.getWorld().dropItemNaturally(deathLoc, item);
                 }
             }
+            event.setDroppedExp(xp);
         } else {
+            Location graveLoc = grave.getBlock();
             Msg.send(victim, "<gray>Deine Items liegen in deinem Grab bei <white>"
-                    + deathLoc.getBlockX() + ", " + deathLoc.getBlockY() + ", " + deathLoc.getBlockZ() + "<gray>.");
+                    + graveLoc.getBlockX() + ", " + graveLoc.getBlockY() + ", " + graveLoc.getBlockZ() + "<gray>.");
         }
 
+        maybeDropPvpHead(victim, deathLoc);
+    }
+
+    private void maybeDropPvpHead(Player victim, Location deathLoc) {
         // --- Spielerkopf bei PvP ---
         Player killer = victim.getKiller();
         // Nur mit einer gewissen Chance, damit sich Kopfgeld-Farmen nicht lohnt.
