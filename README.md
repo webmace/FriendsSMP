@@ -43,8 +43,12 @@ BEFEHLE (Auszug)
 /claim info | liste            Besitzer hier / eigene Chunks
 /claim trust|untrust <Spieler> Freund darf in deinen Claims bauen
 /karte (/map /webkarte)        Anmelde-Link fuer die Web-Karte
+/schattensense (/scythe)       Rezept- & Status-Menue fuer die Schattensense
+/schattensense an|aus|toggle*  Schattensense ein- oder ausschalten
+/schattensense give [Spieler]* Schattensense vergeben
+/adminabuse (/abuse)*          Admin-Abuse-Menue (2x Kopfgeld, Inventar behalten, Staerke II)
 
-Befehle mit * brauchen die Permission friendssmp.admin (= op).
+Befehle mit * brauchen die Permission friendssmp.admin (= Owner/OP).
 
 RAENGE
 ------

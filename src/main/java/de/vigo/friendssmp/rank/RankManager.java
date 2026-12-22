@@ -30,9 +30,13 @@ public class RankManager {
 
     public static final String DEFAULT_ID = "default";
 
-    public record RankOffer(String id, long price, int claims, int homes, Material icon) {
-        boolean buyable() {
+    public record RankOffer(String id, long price, int claims, int homes, Material icon, boolean secret) {
+        public boolean buyable() {
             return price > 0;
+        }
+
+        public boolean visibleInShop() {
+            return buyable() && !secret;
         }
     }
 
@@ -57,11 +61,12 @@ public class RankManager {
                         Math.max(0, section.getLong(key + ".price", 0)),
                         Math.max(0, section.getInt(key + ".claims", 0)),
                         Math.max(0, section.getInt(key + ".homes", fallbackHomes)),
-                        icon));
+                        icon,
+                        section.getBoolean(key + ".secret", false)));
             }
         }
         RankOffer def = offers.get(DEFAULT_ID);
-        this.fallback = def != null ? def : new RankOffer(DEFAULT_ID, 0, 0, fallbackHomes, Material.STONE);
+        this.fallback = def != null ? def : new RankOffer(DEFAULT_ID, 0, 0, fallbackHomes, Material.STONE, false);
     }
 
     // ------------------------------------------------------------ Vorteile
@@ -93,7 +98,7 @@ public class RankManager {
     public List<RankOffer> buyableOffers() {
         List<RankOffer> out = new ArrayList<>();
         for (RankOffer offer : offers.values()) {
-            if (offer.buyable()) {
+            if (offer.visibleInShop()) {
                 out.add(offer);
             }
         }
@@ -104,7 +109,7 @@ public class RankManager {
     // ------------------------------------------------------------ Kauf
 
     public void purchase(Player player, String rankId) {
-        RankOffer offer = offers.get(rankId);
+        RankOffer offer = rankId == null ? null : offers.get(rankId.toLowerCase(Locale.ROOT));
         if (offer == null || !offer.buyable()) {
             Msg.send(player, "<red>Dieser Rang ist nicht kaufbar.");
             return;
@@ -129,7 +134,8 @@ public class RankManager {
         }
         if (!economy.withdraw(player.getUniqueId(), offer.price())) {
             Msg.send(player, "<red>Dir fehlen <white>"
-                    + economy.format(offer.price() - economy.getBalance(player.getUniqueId())) + "<red>.");
+                    + economy.format(offer.price() - economy.getBalance(player.getUniqueId()))
+                    + "<red> (Preis: <gold>" + economy.format(offer.price()) + "<red>).");
             return;
         }
         boolean ok = bridge.setRank(player, offer.id()) && offer.id().equals(bridge.currentRankId(player));
