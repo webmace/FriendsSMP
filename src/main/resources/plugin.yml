@@ -10,7 +10,7 @@ commands:
   tauschen:
     description: Oeffnet die Boerse (kaufen/verkaufen fuer Taler).
     usage: /ah [<Preis> | verkaufen [Preis] | abholen | tauschen <Material> <Anzahl>]
-    aliases: [trade, ah, shop, auktionshaus]
+    aliases: [trade, ah, auktionshaus]
   tpa:
     description: Bittet einen Spieler, sich zu dir teleportieren zu duerfen.
     usage: /tpa <Spieler>
@@ -74,10 +74,6 @@ commands:
     description: Raenge kaufen; Admins - /rang give <Spieler> <Rang>.
     usage: /rang [give <Spieler> <Rang> | entfernen <Spieler>]
     aliases: [raenge, rangshop]
-  shop:
-    description: Premium-Shop (Prime/Suprime, Echtgeld, rein kosmetisch).
-    usage: /shop
-    aliases: [store, premium]
   faehigkeiten:
     description: Zeigt deine Rang-Faehigkeiten.
     usage: /faehigkeiten

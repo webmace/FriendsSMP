@@ -33,7 +33,7 @@ import java.util.UUID;
 /**
  * Rang-Faehigkeiten und Premium-Status (Prime/Suprime, mit Echtgeld gekauft).
  * Premium ist unabhaengig vom normalen Rang: ein Prime-Spieler kann trotzdem VIP usw. kaufen.
- * Premium-Faehigkeiten sind rein kosmetisch (Minecraft-Regeln fuer Server-Shops).
+ * Premium (Prime/Suprime) vergibt nur ein Admin mit /rang give; die Vorteile sind rein kosmetisch.
  */
 public class PerkManager {
 
@@ -46,7 +46,6 @@ public class PerkManager {
     private final RankManager ranks;
     private final File file;
     private final Map<String, PremiumTier> tiers = new LinkedHashMap<>();
-    private final String storeUrl;
 
     private final Map<UUID, String> premium = new HashMap<>();
     private final Map<UUID, String> premiumNames = new HashMap<>();
@@ -63,7 +62,6 @@ public class PerkManager {
         this.plugin = plugin;
         this.ranks = ranks;
         this.file = new File(plugin.getDataFolder(), "premium.yml");
-        this.storeUrl = premiumSection == null ? "" : premiumSection.getString("store-url", "");
         if (premiumSection != null) {
             for (String key : premiumSection.getKeys(false)) {
                 ConfigurationSection s = premiumSection.getConfigurationSection(key);
@@ -131,7 +129,7 @@ public class PerkManager {
         if (has(player, ability)) {
             return true;
         }
-        Msg.send(player, "<red>" + ability.label() + " gibt es erst mit einem hoeheren Rang. <gray>Siehe <white>/rang<gray> oder <white>/shop<gray>.");
+        Msg.send(player, "<red>" + ability.label() + " gibt es erst mit einem hoeheren Rang. <gray>Siehe <white>/rang<gray>.");
         return false;
     }
 
@@ -145,10 +143,6 @@ public class PerkManager {
 
     public PremiumTier tierOf(UUID player) {
         return tier(premium.get(player));
-    }
-
-    public String storeUrl() {
-        return storeUrl;
     }
 
     // ------------------------------------------------------------ Premium

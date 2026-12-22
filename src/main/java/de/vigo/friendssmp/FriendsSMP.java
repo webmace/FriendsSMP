@@ -31,7 +31,6 @@ import de.vigo.friendssmp.home.HomeManager;
 import de.vigo.friendssmp.perk.PerkCommand;
 import de.vigo.friendssmp.perk.PerkListener;
 import de.vigo.friendssmp.perk.PerkManager;
-import de.vigo.friendssmp.perk.ShopCommand;
 import de.vigo.friendssmp.rank.RankCommand;
 import de.vigo.friendssmp.rank.RankGUIListener;
 import de.vigo.friendssmp.rank.RankManager;
@@ -159,8 +158,6 @@ public final class FriendsSMP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ShadowScytheListener(shadowScythe), this);
         getServer().getPluginManager().registerEvents(new AdminAbuseListener(this, adminAbuse), this);
         getServer().getPluginManager().registerEvents(new PerkListener(this, perks), this);
-        ShopCommand shopCommand = new ShopCommand(perks);
-        getServer().getPluginManager().registerEvents(shopCommand, this);
 
         // --- Commands ---
         AuctionCommand auctionCommand = new AuctionCommand(auction);
@@ -206,7 +203,6 @@ public final class FriendsSMP extends JavaPlugin {
         for (String c : List.of("faehigkeiten", "werkbank", "ec", "nachtsicht", "todespunkt", "claimflug", "spur", "hut")) {
             setCommand(c, perkCommand, null);
         }
-        setCommand("shop", shopCommand, null);
 
         BountyCommand bountyCommand = new BountyCommand(bounty, economy);
         setCommand("kopfgeld", bountyCommand, bountyCommand);

@@ -89,15 +89,10 @@ ranks:
   admin:   { price: 1000000, claims: 10, homes: 10, icon: REDSTONE_BLOCK, secret: true, abilities: [alle] }
   owner:   { price: 0,       claims: 20, homes: 10, icon: GOLD_BLOCK,    abilities: [alle] }
 
-# Premium-Raenge fuer Echtgeld (/shop). Sie gelten ZUSAETZLICH zum normalen Rang.
-# Nach den Minecraft-Regeln (EULA / Usage Guidelines) duerfen fuer Echtgeld nur
-# kosmetische Vorteile verkauft werden - deshalb nur Abzeichen, Spur, Hut, Feuerwerk.
-# Bezahlt wird im Web-Shop (z. B. Tebex). Der Shop fuehrt nach dem Kauf auf der Konsole aus:
-#   rang give {username} prime     bzw.   rang give {username} suprime
-# Bei Rueckbuchung:  rang entfernen {username}
+# Premium-Raenge Prime und Suprime. Sie gelten ZUSAETZLICH zum normalen Rang und haben
+# nur kosmetische Vorteile (Abzeichen, Spur, Hut, Feuerwerk).
+# Vergeben:  /rang give <Spieler> prime   bzw.  suprime      Wegnehmen:  /rang entfernen <Spieler>
 premium:
-  # Link zum Web-Shop (leer = "Shop noch nicht eingerichtet").
-  store-url: ""
   prime:
     name: "Prime"
     tag: "<aqua>✦</aqua> "

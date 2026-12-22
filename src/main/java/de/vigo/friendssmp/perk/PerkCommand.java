@@ -85,7 +85,7 @@ public class PerkCommand implements CommandExecutor {
             Msg.raw(player, (has ? "<green>✔ " : "<dark_gray>✘ ") + (has ? "<white>" : "<gray>") + a.label()
                     + " <dark_gray>" + a.command() + " <gray>- " + a.description());
         }
-        Msg.raw(player, "<gray>Mehr mit <white>/rang<gray> (Taler) oder <white>/shop<gray> (Prime/Suprime).");
+        Msg.raw(player, "<gray>Mehr Faehigkeiten mit einem hoeheren Rang: <white>/rang");
     }
 
     private void deathPoint(Player player) {

@@ -17,7 +17,7 @@ import java.util.UUID;
 
 /**
  * /rang                          GUI zum Kaufen von Raengen
- * /rang give &lt;Spieler&gt; &lt;Rang&gt;     Rang oder Premium (prime/suprime) vergeben (Admin, auch Konsole/Shop)
+ * /rang give &lt;Spieler&gt; &lt;Rang&gt;     Rang oder Premium (prime/suprime) vergeben (Admin, auch Konsole)
  * /rang entfernen &lt;Spieler&gt; premium   Premium wieder wegnehmen (Admin)
  */
 public class RankCommand implements CommandExecutor, TabCompleter {
