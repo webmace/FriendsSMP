@@ -73,6 +73,9 @@ public class PerkCommand implements CommandExecutor {
                 }
             }
             case "braustand" -> {
+                if (!perks.has(player, Ability.BRAUSTAND) && stations.returnBrewing(player)) {
+                    return true;
+                }
                 if (perks.require(player, Ability.BRAUSTAND)) {
                     stations.openBrewing(player);
                 }

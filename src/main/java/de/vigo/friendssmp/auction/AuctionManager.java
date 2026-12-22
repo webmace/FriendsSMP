@@ -163,15 +163,14 @@ public class AuctionManager {
             return;
         }
 
-        ItemStack price = new ItemStack(offer.getWantMaterial(), offer.getWantAmount());
-        if (!buyer.getInventory().containsAtLeast(price, offer.getWantAmount())) {
+        if (countPlain(buyer, offer.getWantMaterial()) < offer.getWantAmount()) {
             Msg.send(buyer, "<red>Du hast nicht genug: <white>" + offer.getWantAmount() + "x "
                     + pretty(offer.getWantMaterial()) + "<red> benoetigt.");
             return;
         }
 
         // Preis abziehen
-        buyer.getInventory().removeItem(price);
+        takePlain(buyer, offer.getWantMaterial(), offer.getWantAmount());
         // Ware an Kaeufer
         giveOrStore(buyer, offer.getOffered());
         // Bezahlung an Verkaeufer (oder in Abholung)
@@ -314,6 +313,53 @@ public class AuctionManager {
         }
         savePickups();
         Msg.send(player, "<green>Alle Abholungen erhalten.");
+    }
+
+    /** Normales Item ohne Extras; eine geaenderte Stapelgroesse (stack-sizes) zaehlt nicht als Extra. */
+    private static boolean isPlain(ItemStack item, Material type) {
+        if (item == null || item.getType() != type) {
+            return false;
+        }
+        ItemStack plain = new ItemStack(type);
+        if (item.isSimilar(plain)) {
+            return true;
+        }
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null || !meta.hasMaxStackSize()) {
+            return false;
+        }
+        meta.setMaxStackSize(null);
+        ItemStack copy = item.clone();
+        copy.setItemMeta(meta);
+        return copy.isSimilar(plain);
+    }
+
+    private static int countPlain(Player player, Material type) {
+        int sum = 0;
+        for (ItemStack item : player.getInventory().getStorageContents()) {
+            if (isPlain(item, type)) {
+                sum += item.getAmount();
+            }
+        }
+        return sum;
+    }
+
+    private static void takePlain(Player player, Material type, int amount) {
+        ItemStack[] contents = player.getInventory().getStorageContents();
+        for (int i = 0; i < contents.length && amount > 0; i++) {
+            ItemStack item = contents[i];
+            if (!isPlain(item, type)) {
+                continue;
+            }
+            int take = Math.min(amount, item.getAmount());
+            amount -= take;
+            if (take == item.getAmount()) {
+                contents[i] = null;
+            } else {
+                item.setAmount(item.getAmount() - take);
+            }
+        }
+        player.getInventory().setStorageContents(contents);
     }
 
     private void giveOrStore(Player player, ItemStack item) {

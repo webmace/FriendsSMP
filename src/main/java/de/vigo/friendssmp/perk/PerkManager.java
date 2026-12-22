@@ -401,13 +401,14 @@ public class PerkManager {
 
     public void startHealCooldown(Player player) {
         healCooldown.put(player.getUniqueId(), System.currentTimeMillis() + 15 * 60_000L);
+        save();
     }
 
     public void quit(Player player) {
         if (claimFly.contains(player.getUniqueId())) {
             stopFlying(player, false);
         }
-        combatUntil.remove(player.getUniqueId());
+        // Kampfsperre bleibt: sonst liesse sie sich durch kurzes Ausloggen umgehen
     }
 
     private boolean canFlyHere(Player player) {
@@ -514,6 +515,15 @@ public class PerkManager {
                 }
             }
         }
+        ConfigurationSection heal = cfg.getConfigurationSection("heilung");
+        if (heal != null) {
+            for (String key : heal.getKeys(false)) {
+                try {
+                    healCooldown.put(UUID.fromString(key), heal.getLong(key));
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+        }
         for (String s : cfg.getStringList("nachtsicht")) {
             addUuid(nightVision, s);
         }
@@ -539,6 +549,12 @@ public class PerkManager {
             cfg.set(base + ".name", names.getOrDefault(e.getKey(), "?"));
             cfg.set(base + ".raenge", new ArrayList<>(e.getValue()));
             cfg.set(base + ".aktiv", equipped.get(e.getKey()));
+        }
+        long now = System.currentTimeMillis();
+        for (Map.Entry<UUID, Long> e : healCooldown.entrySet()) {
+            if (e.getValue() > now) {
+                cfg.set("heilung." + e.getKey(), e.getValue());
+            }
         }
         cfg.set("nachtsicht", toStrings(nightVision));
         cfg.set("spur", toStrings(trail));

@@ -39,6 +39,10 @@ public class StackSizeListener implements Listener {
                     logger.warning("stack-sizes: unbekanntes Item '" + key + "'.");
                     continue;
                 }
+                if (mat.getMaxDurability() > 0) {
+                    logger.warning("stack-sizes: '" + key + "' hat Haltbarkeit und kann nicht gestapelt werden.");
+                    continue;
+                }
                 sizes.put(mat, Math.clamp(section.getInt(key, 64), 1, 99));
             }
         }
