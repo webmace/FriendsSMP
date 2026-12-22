@@ -78,9 +78,11 @@ public class DeathListener implements Listener {
                     deathLoc.getWorld().dropItemNaturally(deathLoc, item);
                 }
             }
+            event.setDroppedExp(xp);
         } else {
+            Location graveLoc = grave.getBlock();
             Msg.send(victim, "<gray>Deine Items liegen in deinem Grab bei <white>"
-                    + deathLoc.getBlockX() + ", " + deathLoc.getBlockY() + ", " + deathLoc.getBlockZ() + "<gray>.");
+                    + graveLoc.getBlockX() + ", " + graveLoc.getBlockY() + ", " + graveLoc.getBlockZ() + "<gray>.");
         }
 
         // --- Spielerkopf bei PvP ---

@@ -7,6 +7,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Display;
@@ -27,6 +28,9 @@ import java.util.UUID;
 
 public class GraveManager {
 
+    /** Suchradius (Bloecke) um den Todesort fuer einen freien Grab-Platz. */
+    private static final int SEARCH_RADIUS = 5;
+
     private final Plugin plugin;
     private final File file;
     private final long publicAfterMillis;
@@ -46,9 +50,8 @@ public class GraveManager {
     }
 
     public Grave createGrave(Player owner, Location deathLoc, List<ItemStack> items, int xp) {
-        Location block = deathLoc.getBlock().getLocation();
-        World world = block.getWorld();
-        if (world == null) {
+        Location block = findFreeBlock(deathLoc);
+        if (block == null) {
             return null;
         }
         // Grabstein setzen
@@ -62,6 +65,57 @@ public class GraveManager {
         blockIndex.put(key(block), grave.getId());
         save();
         return grave;
+    }
+
+    /**
+     * Naechster freier Block zum Todesort (bei Gleichstand der hoehere), sonst der
+     * erste freie Block senkrecht darueber. Ersetzt nie feste Bloecke oder Graeber.
+     *
+     * @return null, falls nirgends Platz ist
+     */
+    private Location findFreeBlock(Location origin) {
+        World world = origin.getWorld();
+        if (world == null) {
+            return null;
+        }
+        int minY = world.getMinHeight();
+        int maxY = world.getMaxHeight() - 1;
+        int x = origin.getBlockX();
+        int y = Math.clamp(origin.getBlockY(), minY, maxY);
+        int z = origin.getBlockZ();
+
+        Block best = null;
+        int bestDist = Integer.MAX_VALUE;
+        for (int dy = SEARCH_RADIUS; dy >= -SEARCH_RADIUS; dy--) {
+            if (y + dy < minY || y + dy > maxY) {
+                continue;
+            }
+            for (int dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx++) {
+                for (int dz = -SEARCH_RADIUS; dz <= SEARCH_RADIUS; dz++) {
+                    int dist = dx * dx + dy * dy + dz * dz;
+                    if (dist >= bestDist) {
+                        continue;
+                    }
+                    Block candidate = world.getBlockAt(x + dx, y + dy, z + dz);
+                    if (isFree(candidate)) {
+                        best = candidate;
+                        bestDist = dist;
+                    }
+                }
+            }
+        }
+        for (int up = y + SEARCH_RADIUS + 1; best == null && up <= maxY; up++) {
+            Block candidate = world.getBlockAt(x, up, z);
+            if (isFree(candidate)) {
+                best = candidate;
+            }
+        }
+        return best == null ? null : best.getLocation();
+    }
+
+    /** Luft, Fluessigkeiten, Gras usw. - aber nie der Platz eines bestehenden Grabes. */
+    private boolean isFree(Block block) {
+        return block.isReplaceable() && !isGraveBlock(block.getLocation());
     }
 
     private UUID spawnHologram(String ownerName, Location block) {
@@ -128,7 +182,7 @@ public class GraveManager {
             }
         }
         graves.remove(grave.getId());
-        blockIndex.remove(key(block));
+        blockIndex.remove(key(block), grave.getId());
         save();
     }
 
@@ -183,8 +237,24 @@ public class GraveManager {
                 }
             }
 
+            // Platz von einem anderen Grab oder Block belegt (Altdaten): Grab versetzen
+            if (isGraveBlock(block)
+                    || (block.getBlock().getType() != Material.CHEST && !isFree(block.getBlock()))) {
+                Location free = findFreeBlock(block);
+                if (free == null) {
+                    plugin.getLogger().warning("Kein freier Platz fuer Grab " + id + " von " + ownerName
+                            + " - Position bleibt unveraendert.");
+                } else {
+                    block = free;
+                    Entity oldHolo = holoId == null ? null : Bukkit.getEntity(holoId);
+                    if (oldHolo != null) {
+                        oldHolo.remove();
+                    }
+                    holoId = null;
+                }
+            }
             // Grabstein-Block sicherstellen
-            if (block.getWorld() != null && block.getBlock().getType() != Material.CHEST) {
+            if (isFree(block.getBlock())) {
                 block.getBlock().setType(Material.CHEST);
             }
             // Hologramm sicherstellen
@@ -194,7 +264,7 @@ public class GraveManager {
 
             Grave grave = new Grave(id, owner, ownerName, block, items, xp, created, holoId);
             graves.put(id, grave);
-            blockIndex.put(key(block), id);
+            blockIndex.putIfAbsent(key(block), id);
         }
         save();
     }
