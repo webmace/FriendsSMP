@@ -16,9 +16,11 @@ import java.util.Set;
 public class PerkCommand implements CommandExecutor {
 
     private final PerkManager perks;
+    private final PortableStations stations;
 
-    public PerkCommand(PerkManager perks) {
+    public PerkCommand(PerkManager perks, PortableStations stations) {
         this.perks = perks;
+        this.stations = stations;
     }
 
     @Override
@@ -63,6 +65,16 @@ public class PerkCommand implements CommandExecutor {
             case "steinmetz" -> {
                 if (perks.require(player, Ability.STEINMETZ)) {
                     player.openStonecutter(null, true);
+                }
+            }
+            case "zaubertisch" -> {
+                if (perks.require(player, Ability.ZAUBERTISCH)) {
+                    stations.openEnchanting(player);
+                }
+            }
+            case "braustand" -> {
+                if (perks.require(player, Ability.BRAUSTAND)) {
+                    stations.openBrewing(player);
                 }
             }
             case "heilen" -> {

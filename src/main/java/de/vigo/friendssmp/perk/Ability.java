@@ -14,6 +14,8 @@ public enum Ability {
     SCHLEIFSTEIN("schleifstein", "Schleifstein to go", "/schleifstein", "Oeffnet ueberall einen Schleifstein."),
     SCHMIEDE("schmiede", "Schmiede to go", "/schmiede", "Oeffnet ueberall einen Schmiedetisch (Netherite-Upgrade)."),
     STEINMETZ("steinmetz", "Steinmetz to go", "/steinmetz", "Oeffnet ueberall eine Steinsaege."),
+    ZAUBERTISCH("zaubertisch", "Zaubertisch to go", "/zaubertisch", "Zaubertisch wie mit 15 Buecherregalen (bis Stufe 30)."),
+    BRAUSTAND("braustand", "Eigener Braustand", "/braustand", "Dein persoenlicher Braustand, braut auch weiter, wenn du ihn schliesst."),
     HEILEN("heilen", "Kaiserliche Heilung", "/heilen", "Volle Herzen und Hunger, alle 15 Minuten, nicht im Kampf."),
     SPUR("spur", "Partikel-Spur", "/spur", "Funkelnde Spur hinter dir (rein optisch)."),
     HUT("hut", "Hut", "/hut", "Setzt das Item in deiner Hand als Hut auf."),

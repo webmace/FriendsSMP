@@ -1,5 +1,5 @@
 name: FriendsSMP
-version: 1.6.0
+version: 1.7.0
 main: de.vigo.friendssmp.FriendsSMP
 api-version: '26.2'
 author: Vigo
@@ -118,6 +118,14 @@ commands:
     description: Steinsaege to go (Rang-Faehigkeit).
     usage: /steinmetz
     aliases: [stonecutter, steinsaege]
+  zaubertisch:
+    description: Zaubertisch to go, wie mit 15 Buecherregalen (Rang-Faehigkeit).
+    usage: /zaubertisch
+    aliases: [zt, enchant, verzaubern]
+  braustand:
+    description: Persoenlicher Braustand, braut weiter (Rang-Faehigkeit).
+    usage: /braustand
+    aliases: [brauen, brew]
   heilen:
     description: Volle Herzen und Hunger, alle 15 Minuten (Rang-Faehigkeit).
     usage: /heilen

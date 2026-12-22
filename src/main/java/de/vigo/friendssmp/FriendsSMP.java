@@ -31,6 +31,7 @@ import de.vigo.friendssmp.home.HomeManager;
 import de.vigo.friendssmp.perk.PerkCommand;
 import de.vigo.friendssmp.perk.PerkListener;
 import de.vigo.friendssmp.perk.PerkManager;
+import de.vigo.friendssmp.perk.PortableStations;
 import de.vigo.friendssmp.perk.TeamChat;
 import de.vigo.friendssmp.stack.StackSizeListener;
 import de.vigo.friendssmp.rank.RankCommand;
@@ -213,9 +214,11 @@ public final class FriendsSMP extends JavaPlugin {
         RankCommand rankCommand = new RankCommand(ranks, perks);
         setCommand("rang", rankCommand, rankCommand);
         setCommand("tc", teamChat, null);
-        PerkCommand perkCommand = new PerkCommand(perks);
+        PortableStations stations = new PortableStations(this);
+        getServer().getPluginManager().registerEvents(stations, this);
+        PerkCommand perkCommand = new PerkCommand(perks, stations);
         for (String c : List.of("faehigkeiten", "werkbank", "ec", "nachtsicht", "todespunkt", "claimflug", "spur", "hut",
-                "muell", "amboss", "schleifstein", "schmiede", "steinmetz", "heilen")) {
+                "muell", "amboss", "schleifstein", "schmiede", "steinmetz", "heilen", "zaubertisch", "braustand")) {
             setCommand(c, perkCommand, null);
         }
 
