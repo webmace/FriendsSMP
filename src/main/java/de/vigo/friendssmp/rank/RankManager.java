@@ -205,6 +205,10 @@ public class RankManager {
             Msg.send(player, "<gray>Der Rang ist schon ausgeruestet.");
             return;
         }
+        if (perks.wouldReplaceAssignedRank(player.getUniqueId(), key)) {
+            Msg.send(player, "<red>Du hast einen Team-Rang. Ein Wechsel wuerde ihn loeschen - frag einen Owner.");
+            return;
+        }
         if (!perks.equip(player.getUniqueId(), player.getName(), key)) {
             Msg.send(player, "<red>Der Rang konnte nicht ausgeruestet werden.");
             return;
@@ -232,6 +236,10 @@ public class RankManager {
         }
         if (perks != null && perks.owns(player.getUniqueId(), offer.id())) {
             Msg.send(player, "<gray>Den Rang hast du schon. Im <white>/rang<gray>-Menue anklicken zum Ausruesten.");
+            return;
+        }
+        if (perks.hasAssignedRank(player.getUniqueId()) && !offer.id().equals(bridge.currentRankId(player.getUniqueId(), false))) {
+            Msg.send(player, "<red>Du hast einen Team-Rang. Ein Wechsel wuerde ihn loeschen - frag einen Owner.");
             return;
         }
         if (!economy.withdraw(player.getUniqueId(), offer.price())) {

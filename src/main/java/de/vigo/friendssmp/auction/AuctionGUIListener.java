@@ -12,7 +12,11 @@ import java.util.UUID;
 
 public class AuctionGUIListener implements Listener {
 
+    /** Doppelklick-Schutz: nach einem Klick auf ein Angebot rutscht die Liste nach. */
+    private static final long OFFER_CLICK_COOLDOWN_MS = 750;
+
     private final AuctionManager auctions;
+    private final java.util.Map<UUID, Long> lastOfferClick = new java.util.HashMap<>();
 
     public AuctionGUIListener(AuctionManager auctions) {
         this.auctions = auctions;
@@ -69,6 +73,11 @@ public class AuctionGUIListener implements Listener {
             default -> {
                 UUID offerId = auctionHolder.offerAt(slot);
                 if (offerId != null) {
+                    long now = System.currentTimeMillis();
+                    if (now - lastOfferClick.getOrDefault(player.getUniqueId(), 0L) < OFFER_CLICK_COOLDOWN_MS) {
+                        return;
+                    }
+                    lastOfferClick.put(player.getUniqueId(), now);
                     if (event.isRightClick()) {
                         auctions.buyWithHeads(player, offerId);
                     } else {

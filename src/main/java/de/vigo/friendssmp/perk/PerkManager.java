@@ -11,6 +11,7 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffect;
@@ -53,6 +54,8 @@ public class PerkManager {
     private final Set<UUID> nightVision = new HashSet<>();
     private final Set<UUID> trail = new HashSet<>();
     private final Set<UUID> claimFly = new HashSet<>();
+    /** Aus dem Claim-Flug gefallen: bis zur Landung kein Fallschaden. */
+    private final Set<UUID> safeLanding = new HashSet<>();
     private final Map<UUID, Long> combatUntil = new HashMap<>();
     private final Map<UUID, Location> lastDeath = new HashMap<>();
 
@@ -227,32 +230,43 @@ public class PerkManager {
         return best;
     }
 
-    /** Nimmt einen Rang weg; war er ausgeruestet, wird der beste verbleibende ausgeruestet. */
+    /**
+     * Nimmt einen Rang weg. War er ausgeruestet, wird der beste verbleibende ausgeruestet. Ist er im
+     * Ranks-Plugin gesetzt (auch wenn gerade Premium ausgeruestet ist), wird er dort ebenfalls ersetzt.
+     */
     public boolean revoke(UUID id, String name, String rankId) {
         String key = rankId.toLowerCase(Locale.ROOT);
+        boolean activeInRanks = !isTier(key) && key.equals(ranks.bridge().currentRankId(id, false));
         Set<String> set = owned.get(id);
-        if (set == null || !set.remove(key)) {
+        boolean removed = set != null && set.remove(key);
+        if (!removed && !activeInRanks) {
             return false;
         }
+        String bestNormal = null;
+        String anyTier = null;
+        for (String other : owned(id)) {
+            if (isTier(other)) {
+                anyTier = other;
+            } else if (bestNormal == null || ranks.bridge().weight(other) > ranks.bridge().weight(bestNormal)) {
+                bestNormal = other;
+            }
+        }
         if (key.equals(equipped.get(id))) {
-            equipped.remove(id);
-            String best = null;
-            int bestWeight = Integer.MIN_VALUE;
-            for (String other : set) {
-                int w = isTier(other) ? -1 : ranks.bridge().weight(other);
-                if (w > bestWeight) {
-                    best = other;
-                    bestWeight = w;
-                }
-            }
-            if (best != null) {
-                equip(id, name, best);
+            String next = bestNormal != null ? bestNormal : anyTier;
+            if (next != null) {
+                equipped.put(id, next);
             } else {
-                ranks.giveRank(id, name, "player");
+                equipped.remove(id);
             }
-        } else if (equipped.containsKey(id)) {
-            // z. B. Team-Rang weggenommen: Ranks-Rang neu abgleichen
-            equip(id, name, equipped.get(id));
+        }
+        if (activeInRanks) {
+            // Reihenfolge wie bei equip: Team-Rang, ausgeruesteter Rang, bester uebriger Rang
+            String replacement = bestTeamRank(id);
+            if (replacement == null) {
+                String active = equipped.get(id);
+                replacement = active != null && !isTier(active) ? active : bestNormal;
+            }
+            ranks.giveRank(id, name, replacement != null ? replacement : "player");
         }
         save();
         applyTag(id);
@@ -263,13 +277,30 @@ public class PerkManager {
         return true;
     }
 
-    /** Uebernimmt beim Join den aktuellen Ranks-Rang in den Besitz (fuer alte Spielstaende). */
+    /** true, wenn das Team dem Spieler im Ranks-Plugin einen Rang gegeben hat, der nicht im Shop ist (z. B. admin). */
+    public boolean hasAssignedRank(UUID id) {
+        String current = ranks.bridge().currentRankId(id, false);
+        RankManager.RankOffer offer = ranks.offer(current);
+        return offer != null && !offer.visibleInShop() && !offer.id().equals(RankManager.DEFAULT_ID)
+                && !owns(id, current);
+    }
+
+    /** true, wenn das Ausruesten von key einen vom Team vergebenen Rang im Ranks-Plugin ueberschreiben wuerde. */
+    public boolean wouldReplaceAssignedRank(UUID id, String key) {
+        return hasAssignedRank(id) && (!isTier(key) || bestTeamRank(id) != null);
+    }
+
+    /**
+     * Uebernimmt beim Join den aktuellen Ranks-Rang in den Besitz (fuer alte Spielstaende).
+     * Nur Shop-Raenge: Team-Raenge (admin, owner) duerfen nach /rank set nicht wieder ausruestbar sein.
+     */
     public void adoptCurrentRank(Player player) {
         if (!ranks.bridge().isAvailable() || ranks.bridge().isRankFromOp(player)) {
             return;
         }
         String current = ranks.bridge().currentRankId(player);
-        if (current == null || !ranks.rankIds().contains(current) || current.equals(RankManager.DEFAULT_ID)) {
+        RankManager.RankOffer offer = ranks.offer(current);
+        if (offer == null || !offer.visibleInShop()) {
             return;
         }
         Set<String> set = owned.computeIfAbsent(player.getUniqueId(), k -> new java.util.LinkedHashSet<>());
@@ -382,8 +413,14 @@ public class PerkManager {
         player.setFlying(false);
         player.setAllowFlight(false);
         if (softLanding && wasFlying) {
+            safeLanding.add(player.getUniqueId());
             player.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 120, 0, true, false, true));
         }
+    }
+
+    /** Verbraucht den Landeschutz; true, wenn der Fallschaden entfallen soll. */
+    public boolean consumeSafeLanding(Player player) {
+        return safeLanding.remove(player.getUniqueId());
     }
 
     private int tickCount;
@@ -392,6 +429,9 @@ public class PerkManager {
         tickCount++;
         for (Player player : Bukkit.getOnlinePlayers()) {
             UUID id = player.getUniqueId();
+            if (safeLanding.contains(id) && (((Entity) player).isOnGround() || player.isInWater())) {
+                safeLanding.remove(id);
+            }
             // Claim-Flug: an im eigenen/vertrauten Claim, aus draussen
             if (claimFly.contains(id) && tickCount % 2 == 0) {
                 boolean allowed = has(player, Ability.CLAIMFLUG) && canFlyHere(player);

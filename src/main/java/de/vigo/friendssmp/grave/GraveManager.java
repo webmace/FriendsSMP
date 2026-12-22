@@ -260,6 +260,7 @@ public class GraveManager {
                 }
             }
 
+            boolean moved = false;
             // Platz von einem anderen Grab oder Block belegt (Altdaten): Grab versetzen
             if (isGraveBlock(block)
                     || (block.getBlock().getType() != Material.CHEST && !isFree(block.getBlock()))) {
@@ -269,6 +270,7 @@ public class GraveManager {
                             + " - Position bleibt unveraendert.");
                 } else {
                     block = free;
+                    moved = true;
                     Entity oldHolo = holoId == null ? null : Bukkit.getEntity(holoId);
                     if (oldHolo != null) {
                         oldHolo.remove();
@@ -290,7 +292,7 @@ public class GraveManager {
             }
 
             Grave grave = new Grave(id, owner, ownerName, block, items, xp, created, holoId);
-            grave.setReplacedBlock(replacedNow != null ? replacedNow : sec.getString("replaced"));
+            grave.setReplacedBlock(replacedNow != null || moved ? replacedNow : sec.getString("replaced"));
             graves.put(id, grave);
             blockIndex.putIfAbsent(key(block), id);
         }

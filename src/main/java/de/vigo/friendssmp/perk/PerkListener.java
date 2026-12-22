@@ -85,6 +85,15 @@ public class PerkListener implements Listener {
         }
     }
 
+    /** Nach dem Claim-Flug landet man ohne Fallschaden, egal aus welcher Hoehe. */
+    @EventHandler(ignoreCancelled = true)
+    public void onFall(org.bukkit.event.entity.EntityDamageEvent event) {
+        if (event.getCause() == org.bukkit.event.entity.EntityDamageEvent.DamageCause.FALL
+                && event.getEntity() instanceof Player player && perks.consumeSafeLanding(player)) {
+            event.setCancelled(true);
+        }
+    }
+
     /** Feuerwerk vom Join soll niemandem schaden. */
     @EventHandler(ignoreCancelled = true)
     public void onFireworkDamage(EntityDamageByEntityEvent event) {

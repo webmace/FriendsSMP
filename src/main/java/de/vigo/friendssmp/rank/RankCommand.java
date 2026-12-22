@@ -136,7 +136,16 @@ public class RankCommand implements CommandExecutor, TabCompleter {
             return;
         }
         String rankId = args[2].toLowerCase(Locale.ROOT);
+        if (perks.tier(rankId) == null && !ranks.bridge().isAvailable()) {
+            Msg.send(sender, "<red>Das Ranks-Plugin fehlt - normale Raenge koennen nicht entfernt werden.");
+            return;
+        }
         if (perks.revoke(target.id(), target.name(), rankId)) {
+            if (rankId.equals(ranks.bridge().currentRankId(target.id(), false))) {
+                Msg.send(sender, "<red>Achtung: Im Ranks-Plugin ist <white>" + rankId
+                        + "<red> noch gesetzt. Bitte <white>/rank reset " + target.name() + "<red> nutzen.");
+                return;
+            }
             Msg.send(sender, "<yellow>Rang <white>" + rankId + "<yellow> von <white>" + target.name() + "<yellow> entfernt."
                     + (perks.equipped(target.id()) != null ? " Ausgeruestet ist jetzt: <white>" + perks.equipped(target.id()) : ""));
         } else {
