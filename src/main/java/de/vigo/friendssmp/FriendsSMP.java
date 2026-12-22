@@ -120,6 +120,7 @@ public final class FriendsSMP extends JavaPlugin {
         this.perks = new PerkManager(this, ranks, getConfig().isSet("premium")
                 ? getConfig().getConfigurationSection("premium")
                 : (getConfig().getDefaults() == null ? null : getConfig().getDefaults().getConfigurationSection("premium")));
+        ranks.setPerks(perks);
         List<String> claimWorlds = getConfig().isSet("claims.worlds")
                 ? getConfig().getStringList("claims.worlds") : List.of(survivalWorld);
         this.claims = new ClaimManager(this, ranks, economy, spawn, claimWorlds,

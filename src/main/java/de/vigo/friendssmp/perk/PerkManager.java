@@ -31,8 +31,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Rang-Faehigkeiten und Premium-Status (Prime/Suprime, mit Echtgeld gekauft).
- * Premium ist unabhaengig vom normalen Rang: ein Prime-Spieler kann trotzdem VIP usw. kaufen.
+ * Rang-Besitz und Faehigkeiten. Ein Spieler kann mehrere Raenge besitzen (auch Prime/Suprime),
+ * aber nur der AUSGERUESTETE Rang gibt Faehigkeiten und Prefix. Homes/Claims kommen vom besten besessenen Rang.
  * Premium (Prime/Suprime) vergibt nur ein Admin mit /rang give; die Vorteile sind rein kosmetisch.
  */
 public class PerkManager {
@@ -47,8 +47,9 @@ public class PerkManager {
     private final File file;
     private final Map<String, PremiumTier> tiers = new LinkedHashMap<>();
 
-    private final Map<UUID, String> premium = new HashMap<>();
-    private final Map<UUID, String> premiumNames = new HashMap<>();
+    private final Map<UUID, Set<String>> owned = new HashMap<>();
+    private final Map<UUID, String> equipped = new HashMap<>();
+    private final Map<UUID, String> names = new HashMap<>();
     private final Set<UUID> nightVision = new HashSet<>();
     private final Set<UUID> trail = new HashSet<>();
     private final Set<UUID> claimFly = new HashSet<>();
@@ -111,15 +112,20 @@ public class PerkManager {
         return abilities(player).contains(ability);
     }
 
+    /** Nur die Faehigkeiten des AUSGERUESTETEN Rangs zaehlen (Admins haben alle). */
     public Set<Ability> abilities(Player player) {
         if (player.hasPermission(ADMIN_PERM)) {
             return EnumSet.allOf(Ability.class);
         }
         Set<Ability> set = EnumSet.noneOf(Ability.class);
-        set.addAll(ranks.abilities(player));
-        PremiumTier tier = tierOf(player.getUniqueId());
+        String active = equipped(player.getUniqueId());
+        PremiumTier tier = tier(active);
         if (tier != null) {
             set.addAll(tier.abilities());
+        } else if (active != null) {
+            set.addAll(ranks.abilitiesOf(active));
+        } else {
+            set.addAll(ranks.abilities(player)); // noch nichts ausgeruestet: aktueller Ranks-Rang
         }
         return set;
     }
@@ -141,39 +147,128 @@ public class PerkManager {
         return id == null ? null : tiers.get(id.toLowerCase(Locale.ROOT));
     }
 
+    /** Premium-Stufe, wenn sie gerade ausgeruestet ist. */
     public PremiumTier tierOf(UUID player) {
-        return tier(premium.get(player));
+        return tier(equipped.get(player));
     }
 
-    // ------------------------------------------------------------ Premium
+    // ------------------------------------------------------------ Rang-Besitz
 
-    public void setPremium(UUID id, String name, PremiumTier tier) {
-        premium.put(id, tier.id());
-        premiumNames.put(id, name);
-        save();
-        Player online = Bukkit.getPlayer(id);
-        applyTag(id);
-        if (online != null) {
-            Msg.send(online, "<green>Danke! Du hast jetzt <bold>" + tier.name() + "</bold><green>. Deine Vorteile: <white>/faehigkeiten");
+    public boolean isTier(String id) {
+        return tier(id) != null;
+    }
+
+    /** Alle Raenge, die der Spieler besitzt (normale + Premium). */
+    public Set<String> owned(UUID player) {
+        return owned.getOrDefault(player, Set.of());
+    }
+
+    public boolean owns(UUID player, String id) {
+        return id != null && owned(player).contains(id.toLowerCase(Locale.ROOT));
+    }
+
+    public String equipped(UUID player) {
+        return equipped.get(player);
+    }
+
+    /** Rang in den Besitz geben und sofort ausruesten. */
+    public void grant(UUID id, String name, String rankId) {
+        String key = rankId.toLowerCase(Locale.ROOT);
+        owned.computeIfAbsent(id, k -> new java.util.LinkedHashSet<>()).add(key);
+        names.put(id, name);
+        equip(id, name, key);
+    }
+
+    /**
+     * Ruestet einen besessenen Rang aus. Normale Raenge werden im Ranks-Plugin gesetzt
+     * (Prefix), Premium setzt das Abzeichen. Faehigkeiten kommen nur vom ausgeruesteten Rang.
+     */
+    public boolean equip(UUID id, String name, String rankId) {
+        String key = rankId.toLowerCase(Locale.ROOT);
+        if (!owns(id, key)) {
+            return false;
         }
-    }
-
-    public boolean removePremium(UUID id) {
-        boolean had = premium.remove(id) != null;
-        premiumNames.remove(id);
+        if (!isTier(key) && !ranks.giveRank(id, name, key)) {
+            return false;
+        }
+        equipped.put(id, key);
+        names.put(id, name);
         save();
         applyTag(id);
         Player online = Bukkit.getPlayer(id);
         if (online != null) {
-            trail.remove(id);
-            if (!has(online, Ability.CLAIMFLUG)) {
-                stopFlying(online, false);
+            refreshAbilities(online);
+        }
+        return true;
+    }
+
+    /** Nimmt einen Rang weg; war er ausgeruestet, wird der beste verbleibende ausgeruestet. */
+    public boolean revoke(UUID id, String name, String rankId) {
+        String key = rankId.toLowerCase(Locale.ROOT);
+        Set<String> set = owned.get(id);
+        if (set == null || !set.remove(key)) {
+            return false;
+        }
+        if (key.equals(equipped.get(id))) {
+            equipped.remove(id);
+            String best = null;
+            int bestWeight = Integer.MIN_VALUE;
+            for (String other : set) {
+                int w = isTier(other) ? -1 : ranks.bridge().weight(other);
+                if (w > bestWeight) {
+                    best = other;
+                    bestWeight = w;
+                }
+            }
+            if (best != null) {
+                equip(id, name, best);
+            } else {
+                ranks.giveRank(id, name, "player");
             }
         }
-        return had;
+        save();
+        applyTag(id);
+        Player online = Bukkit.getPlayer(id);
+        if (online != null) {
+            refreshAbilities(online);
+        }
+        return true;
     }
 
-    /** Premium-Abzeichen im Ranks-Plugin setzen/entfernen. */
+    /** Uebernimmt beim Join den aktuellen Ranks-Rang in den Besitz (fuer alte Spielstaende). */
+    public void adoptCurrentRank(Player player) {
+        if (!ranks.bridge().isAvailable() || ranks.bridge().isRankFromOp(player)) {
+            return;
+        }
+        String current = ranks.bridge().currentRankId(player);
+        if (current == null || !ranks.rankIds().contains(current) || current.equals(RankManager.DEFAULT_ID)) {
+            return;
+        }
+        Set<String> set = owned.computeIfAbsent(player.getUniqueId(), k -> new java.util.LinkedHashSet<>());
+        boolean changed = set.add(current);
+        if (!equipped.containsKey(player.getUniqueId())) {
+            equipped.put(player.getUniqueId(), current);
+            changed = true;
+        }
+        names.put(player.getUniqueId(), player.getName());
+        if (changed) {
+            save();
+        }
+    }
+
+    /** Faehigkeiten, die man nicht mehr hat, abschalten. */
+    private void refreshAbilities(Player player) {
+        if (!has(player, Ability.NACHTSICHT)) {
+            player.removePotionEffect(PotionEffectType.NIGHT_VISION);
+        } else {
+            applyNightVision(player);
+        }
+        if (!has(player, Ability.CLAIMFLUG)) {
+            stopFlying(player, true);
+        }
+    }
+
+    /** Premium-Abzeichen im Ranks-Plugin setzen/entfernen (nur wenn Premium ausgeruestet). */
     public void applyTag(UUID id) {
         PremiumTier tier = tierOf(id);
         ranks.bridge().setTag(id, tier == null ? null : tier.tag());
@@ -303,13 +398,34 @@ public class PerkManager {
             return;
         }
         YamlConfiguration cfg = YamlConfiguration.loadConfiguration(file);
-        ConfigurationSection sec = cfg.getConfigurationSection("premium");
+        ConfigurationSection sec = cfg.getConfigurationSection("besitz");
         if (sec != null) {
             for (String key : sec.getKeys(false)) {
                 try {
                     UUID id = UUID.fromString(key);
-                    premium.put(id, sec.getString(key + ".tier", ""));
-                    premiumNames.put(id, sec.getString(key + ".name", "?"));
+                    Set<String> set = new java.util.LinkedHashSet<>(sec.getStringList(key + ".raenge"));
+                    owned.put(id, set);
+                    String active = sec.getString(key + ".aktiv");
+                    if (active != null && set.contains(active)) {
+                        equipped.put(id, active);
+                    }
+                    names.put(id, sec.getString(key + ".name", "?"));
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+        }
+        // Altdaten (1.3.0): premium.<uuid>.tier
+        ConfigurationSection old = cfg.getConfigurationSection("premium");
+        if (old != null) {
+            for (String key : old.getKeys(false)) {
+                try {
+                    UUID id = UUID.fromString(key);
+                    String tierId = old.getString(key + ".tier", "");
+                    if (!tierId.isEmpty()) {
+                        owned.computeIfAbsent(id, k -> new java.util.LinkedHashSet<>()).add(tierId);
+                        equipped.putIfAbsent(id, tierId);
+                        names.putIfAbsent(id, old.getString(key + ".name", "?"));
+                    }
                 } catch (IllegalArgumentException ignored) {
                 }
             }
@@ -334,9 +450,11 @@ public class PerkManager {
 
     public void save() {
         YamlConfiguration cfg = new YamlConfiguration();
-        for (Map.Entry<UUID, String> e : premium.entrySet()) {
-            cfg.set("premium." + e.getKey() + ".tier", e.getValue());
-            cfg.set("premium." + e.getKey() + ".name", premiumNames.getOrDefault(e.getKey(), "?"));
+        for (Map.Entry<UUID, Set<String>> e : owned.entrySet()) {
+            String base = "besitz." + e.getKey();
+            cfg.set(base + ".name", names.getOrDefault(e.getKey(), "?"));
+            cfg.set(base + ".raenge", new ArrayList<>(e.getValue()));
+            cfg.set(base + ".aktiv", equipped.get(e.getKey()));
         }
         cfg.set("nachtsicht", toStrings(nightVision));
         cfg.set("spur", toStrings(trail));

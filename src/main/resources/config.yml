@@ -78,7 +78,10 @@ economy:
 #   abilities : Faehigkeiten des Rangs (alle: "alle"). Moeglich:
 #     werkbank (/werkbank), enderkiste (/ec), nachtsicht (/nachtsicht), todespunkt (/todespunkt),
 #     claimflug (/claimflug), spur (/spur), hut (/hut), feuerwerk (Join-Feuerwerk)
+# Man kann mehrere Raenge besitzen, aber nur der AUSGERUESTETE gibt Faehigkeiten und Prefix
+# (wechseln im /rang-Menue oder mit /rang ausruesten <Rang>). Homes und Claims gelten vom besten besessenen Rang.
 # Admins vergeben Raenge mit: /rang give <Spieler> <Rang>  (auch prime/suprime, siehe premium:)
+# und nehmen sie mit: /rang entfernen <Spieler> <Rang>
 ranks:
   default: { price: 0,       claims: 0,  homes: 3, abilities: [] }
   vip:     { price: 5000,    claims: 3,  homes: 5,  icon: EMERALD,       abilities: [werkbank] }
@@ -89,9 +92,9 @@ ranks:
   admin:   { price: 1000000, claims: 10, homes: 10, icon: REDSTONE_BLOCK, secret: true, abilities: [alle] }
   owner:   { price: 0,       claims: 20, homes: 10, icon: GOLD_BLOCK,    abilities: [alle] }
 
-# Premium-Raenge Prime und Suprime. Sie gelten ZUSAETZLICH zum normalen Rang und haben
-# nur kosmetische Vorteile (Abzeichen, Spur, Hut, Feuerwerk).
-# Vergeben:  /rang give <Spieler> prime   bzw.  suprime      Wegnehmen:  /rang entfernen <Spieler>
+# Premium-Raenge Prime und Suprime (nur kosmetisch: Abzeichen, Spur, Hut, Feuerwerk).
+# Wie jeder Rang: besitzen + ausruesten. Ausgeruestet behaelt man den Prefix des letzten normalen Rangs.
+# Vergeben:  /rang give <Spieler> prime   bzw.  suprime      Wegnehmen:  /rang entfernen <Spieler> prime
 premium:
   prime:
     name: "Prime"

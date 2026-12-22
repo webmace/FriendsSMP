@@ -36,6 +36,7 @@ public class PerkListener implements Listener {
             if (!player.isOnline()) {
                 return;
             }
+            perks.adoptCurrentRank(player);
             perks.applyTag(player.getUniqueId());
             perks.applyNightVision(player);
             PerkManager.PremiumTier tier = perks.tierOf(player.getUniqueId());

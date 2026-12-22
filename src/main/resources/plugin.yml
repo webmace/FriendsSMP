@@ -1,5 +1,5 @@
 name: FriendsSMP
-version: 1.3.0
+version: 1.4.0
 main: de.vigo.friendssmp.FriendsSMP
 api-version: '26.2'
 author: Vigo
@@ -71,8 +71,8 @@ commands:
     usage: /money [Spieler | give|take|set <Spieler> <Betrag>]
     aliases: [geld, balance, bal]
   rang:
-    description: Raenge kaufen; Admins - /rang give <Spieler> <Rang>.
-    usage: /rang [give <Spieler> <Rang> | entfernen <Spieler>]
+    description: Raenge kaufen und ausruesten; Admins - /rang give <Spieler> <Rang>.
+    usage: /rang [ausruesten <Rang> | give <Spieler> <Rang> | entfernen <Spieler> <Rang>]
     aliases: [raenge, rangshop]
   faehigkeiten:
     description: Zeigt deine Rang-Faehigkeiten.
