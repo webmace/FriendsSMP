@@ -28,6 +28,10 @@ import de.vigo.friendssmp.grave.GraveListener;
 import de.vigo.friendssmp.grave.GraveManager;
 import de.vigo.friendssmp.home.HomeCommand;
 import de.vigo.friendssmp.home.HomeManager;
+import de.vigo.friendssmp.perk.PerkCommand;
+import de.vigo.friendssmp.perk.PerkListener;
+import de.vigo.friendssmp.perk.PerkManager;
+import de.vigo.friendssmp.perk.ShopCommand;
 import de.vigo.friendssmp.rank.RankCommand;
 import de.vigo.friendssmp.rank.RankGUIListener;
 import de.vigo.friendssmp.rank.RankManager;
@@ -76,6 +80,7 @@ public final class FriendsSMP extends JavaPlugin {
     private WarmupManager warmup;
     private AdminAbuseManager adminAbuse;
     private ShadowScytheManager shadowScythe;
+    private PerkManager perks;
 
     @Override
     public void onEnable() {
@@ -112,11 +117,16 @@ public final class FriendsSMP extends JavaPlugin {
                 getConfig().getString("bounty.top-player", "webmace"),
                 getConfig().getDouble("bounty.top-factor", 1.5)),
                 adminAbuse::isDoubleBounty);
+        auction.setBounty(bounty);
+        this.perks = new PerkManager(this, ranks, getConfig().isSet("premium")
+                ? getConfig().getConfigurationSection("premium")
+                : (getConfig().getDefaults() == null ? null : getConfig().getDefaults().getConfigurationSection("premium")));
         List<String> claimWorlds = getConfig().isSet("claims.worlds")
                 ? getConfig().getStringList("claims.worlds") : List.of(survivalWorld);
         this.claims = new ClaimManager(this, ranks, economy, spawn, claimWorlds,
                 getConfig().getInt("claims.max-distance", 8),
                 getConfig().getBoolean("claims.block-mob-griefing", true));
+        perks.setClaims(claims);
 
         TpaManager tpa = new TpaManager(this, warmup, expireSeconds, warmupSeconds);
 
@@ -148,6 +158,9 @@ public final class FriendsSMP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ClaimBorderListener(claims), this);
         getServer().getPluginManager().registerEvents(new ShadowScytheListener(shadowScythe), this);
         getServer().getPluginManager().registerEvents(new AdminAbuseListener(this, adminAbuse), this);
+        getServer().getPluginManager().registerEvents(new PerkListener(this, perks), this);
+        ShopCommand shopCommand = new ShopCommand(perks);
+        getServer().getPluginManager().registerEvents(shopCommand, this);
 
         // --- Commands ---
         AuctionCommand auctionCommand = new AuctionCommand(auction);
@@ -187,7 +200,13 @@ public final class FriendsSMP extends JavaPlugin {
         MoneyCommand moneyCommand = new MoneyCommand(economy);
         setCommand("money", moneyCommand, moneyCommand);
 
-        setCommand("rang", new RankCommand(ranks), null);
+        RankCommand rankCommand = new RankCommand(ranks, perks);
+        setCommand("rang", rankCommand, rankCommand);
+        PerkCommand perkCommand = new PerkCommand(perks);
+        for (String c : List.of("faehigkeiten", "werkbank", "ec", "nachtsicht", "todespunkt", "claimflug", "spur", "hut")) {
+            setCommand(c, perkCommand, null);
+        }
+        setCommand("shop", shopCommand, null);
 
         BountyCommand bountyCommand = new BountyCommand(bounty, economy);
         setCommand("kopfgeld", bountyCommand, bountyCommand);
@@ -223,6 +242,8 @@ public final class FriendsSMP extends JavaPlugin {
         }
 
         stats.start();
+        perks.start();
+        getServer().getOnlinePlayers().forEach(p -> perks.applyTag(p.getUniqueId()));
         getLogger().info("FriendsSMP aktiviert.");
     }
 
@@ -267,6 +288,9 @@ public final class FriendsSMP extends JavaPlugin {
         }
         if (adminAbuse != null) {
             adminAbuse.shutdown();
+        }
+        if (perks != null) {
+            perks.shutdown();
         }
         getLogger().info("FriendsSMP deaktiviert.");
     }

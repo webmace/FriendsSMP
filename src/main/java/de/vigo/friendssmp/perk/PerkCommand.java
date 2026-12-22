@@ -1,0 +1,135 @@
+package de.vigo.friendssmp.perk;
+
+import de.vigo.friendssmp.util.Msg;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.Set;
+
+/** /werkbank, /ec, /nachtsicht, /todespunkt, /claimflug, /spur, /hut, /faehigkeiten */
+public class PerkCommand implements CommandExecutor {
+
+    private final PerkManager perks;
+
+    public PerkCommand(PerkManager perks) {
+        this.perks = perks;
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!(sender instanceof Player player)) {
+            Msg.send(sender, "<red>Nur Spieler.");
+            return true;
+        }
+        switch (command.getName().toLowerCase()) {
+            case "faehigkeiten" -> list(player);
+            case "werkbank" -> {
+                if (perks.require(player, Ability.WERKBANK)) {
+                    player.openWorkbench(null, true);
+                }
+            }
+            case "ec" -> {
+                if (perks.require(player, Ability.ENDERKISTE)) {
+                    player.openInventory(player.getEnderChest());
+                    player.playSound(player.getLocation(), Sound.BLOCK_ENDER_CHEST_OPEN, 0.6f, 1f);
+                }
+            }
+            case "nachtsicht" -> {
+                if (perks.require(player, Ability.NACHTSICHT)) {
+                    boolean on = perks.toggleNightVision(player);
+                    Msg.send(player, "<gray>Nachtsicht: " + (on ? "<green>AN" : "<red>AUS"));
+                }
+            }
+            case "todespunkt" -> {
+                if (perks.require(player, Ability.TODESPUNKT)) {
+                    deathPoint(player);
+                }
+            }
+            case "claimflug" -> {
+                if (perks.require(player, Ability.CLAIMFLUG)) {
+                    boolean on = perks.toggleClaimFly(player);
+                    Msg.send(player, "<gray>Claim-Flug: " + (on
+                            ? "<green>AN <gray>(fliegen in eigenen/vertrauten Claims, 2x Leertaste)"
+                            : "<red>AUS"));
+                }
+            }
+            case "spur" -> {
+                if (perks.require(player, Ability.SPUR)) {
+                    boolean on = perks.toggleTrail(player);
+                    Msg.send(player, "<gray>Partikel-Spur: " + (on ? "<green>AN" : "<red>AUS"));
+                }
+            }
+            case "hut" -> {
+                if (perks.require(player, Ability.HUT)) {
+                    hat(player);
+                }
+            }
+            default -> {
+            }
+        }
+        return true;
+    }
+
+    private void list(Player player) {
+        Set<Ability> own = perks.abilities(player);
+        PerkManager.PremiumTier tier = perks.tierOf(player.getUniqueId());
+        Msg.send(player, "<gold>Deine Faehigkeiten" + (tier != null ? " <gray>(" + tier.name() + ")" : "") + ":");
+        for (Ability a : Ability.values()) {
+            boolean has = own.contains(a);
+            Msg.raw(player, (has ? "<green>✔ " : "<dark_gray>✘ ") + (has ? "<white>" : "<gray>") + a.label()
+                    + " <dark_gray>" + a.command() + " <gray>- " + a.description());
+        }
+        Msg.raw(player, "<gray>Mehr mit <white>/rang<gray> (Taler) oder <white>/shop<gray> (Prime/Suprime).");
+    }
+
+    private void deathPoint(Player player) {
+        Location death = perks.lastDeath(player);
+        if (death == null || death.getWorld() == null) {
+            Msg.send(player, "<gray>Seit dem letzten Serverstart bist du nicht gestorben.");
+            return;
+        }
+        String where = "<white>" + death.getBlockX() + ", " + death.getBlockY() + ", " + death.getBlockZ()
+                + " <gray>(" + death.getWorld().getName() + ")";
+        if (!death.getWorld().equals(player.getWorld())) {
+            Msg.send(player, "<gray>Letzter Todespunkt: " + where + "<gray> - andere Welt.");
+            return;
+        }
+        double dx = death.getX() - player.getLocation().getX();
+        double dz = death.getZ() - player.getLocation().getZ();
+        int dist = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
+        String[] dirs = {"Sueden", "Suedwesten", "Westen", "Nordwesten", "Norden", "Nordosten", "Osten", "Suedosten"};
+        double angle = Math.toDegrees(Math.atan2(-dx, dz));
+        int idx = (int) Math.round(((angle + 360) % 360) / 45.0) % 8;
+        Msg.send(player, "<gray>Letzter Todespunkt: " + where + " <gray>- <white>" + dist + " Bloecke<gray> Richtung <white>" + dirs[idx]);
+    }
+
+    private void hat(Player player) {
+        ItemStack hand = player.getInventory().getItemInMainHand();
+        if (hand.getType().isAir()) {
+            Msg.send(player, "<red>Nimm das Item, das du als Hut tragen willst, in die Hand.");
+            return;
+        }
+        if (hand.getType() == Material.TNT) {
+            Msg.send(player, "<red>Lieber nicht. 💥");
+            return;
+        }
+        ItemStack oldHelmet = player.getInventory().getHelmet();
+        ItemStack hat = hand.clone();
+        hat.setAmount(1);
+        hand.setAmount(hand.getAmount() - 1);
+        player.getInventory().setItemInMainHand(hand.getAmount() <= 0 ? null : hand);
+        player.getInventory().setHelmet(hat);
+        if (oldHelmet != null && !oldHelmet.getType().isAir()) {
+            for (ItemStack left : player.getInventory().addItem(oldHelmet).values()) {
+                player.getWorld().dropItemNaturally(player.getLocation(), left);
+            }
+        }
+        Msg.send(player, "<green>Schicker Hut!");
+    }
+}

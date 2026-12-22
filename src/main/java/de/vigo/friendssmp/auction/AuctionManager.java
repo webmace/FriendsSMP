@@ -1,5 +1,6 @@
 package de.vigo.friendssmp.auction;
 
+import de.vigo.friendssmp.bounty.BountyManager;
 import de.vigo.friendssmp.economy.EconomyManager;
 import de.vigo.friendssmp.util.Msg;
 import net.kyori.adventure.text.Component;
@@ -53,6 +54,7 @@ public class AuctionManager {
 
     private final Plugin plugin;
     private final EconomyManager economy;
+    private BountyManager bounty;
     private final File offersFile;
     private final File pickupsFile;
 
@@ -208,6 +210,80 @@ public class AuctionManager {
         }
     }
 
+    public void setBounty(BountyManager bounty) {
+        this.bounty = bounty;
+    }
+
+    /**
+     * Mit Kopfgeld bezahlen: Spielerkoepfe aus dem Inventar werden zu ihrem Kopfgeld-Wert
+     * eingesetzt (guenstigste zuerst). Zu viel Bezahltes kommt als Taler aufs Konto.
+     */
+    public void buyWithHeads(Player buyer, UUID offerId) {
+        AuctionOffer offer = offers.get(offerId);
+        if (offer == null) {
+            Msg.send(buyer, "<red>Dieses Angebot gibt es nicht mehr.");
+            return;
+        }
+        if (offer.getSeller().equals(buyer.getUniqueId())) {
+            cancelOffer(buyer, offerId);
+            return;
+        }
+        if (!offer.isForMoney() || bounty == null) {
+            Msg.send(buyer, "<red>Mit Kopfgeld kann man nur Taler-Angebote bezahlen.");
+            return;
+        }
+        long price = offer.getPrice();
+        ItemStack[] contents = buyer.getInventory().getStorageContents();
+        List<Integer> headSlots = new ArrayList<>();
+        long totalAvailable = 0;
+        for (int i = 0; i < contents.length; i++) {
+            long v = bounty.headValue(contents[i]);
+            if (v > 0) {
+                headSlots.add(i);
+                totalAvailable += v * contents[i].getAmount();
+            }
+        }
+        if (totalAvailable < price) {
+            Msg.send(buyer, "<red>Deine Koepfe sind nur <gold>" + economy.format(totalAvailable)
+                    + "<red> wert, du brauchst <gold>" + economy.format(price) + "<red>.");
+            return;
+        }
+        headSlots.sort(Comparator.comparingLong(i -> bounty.headValue(contents[i])));
+        long paid = 0;
+        int used = 0;
+        for (int slot : headSlots) {
+            if (paid >= price) {
+                break;
+            }
+            ItemStack stack = contents[slot];
+            long v = bounty.headValue(stack);
+            long need = (price - paid + v - 1) / v;
+            int take = (int) Math.min(stack.getAmount(), need);
+            paid += v * take;
+            used += take;
+            stack.setAmount(stack.getAmount() - take);
+            buyer.getInventory().setItem(slot, stack.getAmount() <= 0 ? null : stack);
+        }
+
+        offers.remove(offer.getId());
+        saveOffers();
+        economy.deposit(offer.getSeller(), price);
+        long change = paid - price;
+        if (change > 0) {
+            economy.deposit(buyer.getUniqueId(), change);
+        }
+        giveOrStore(buyer, offer.getOffered());
+
+        Msg.send(buyer, "<green>Gekauft mit <white>" + used + (used == 1 ? " Kopf" : " Koepfen")
+                + "<green> (Kopfgeld <gold>" + economy.format(paid) + "<green>)"
+                + (change > 0 ? ", Wechselgeld <gold>+" + economy.format(change) + "<green>." : "."));
+        Player seller = Bukkit.getPlayer(offer.getSeller());
+        if (seller != null && seller.isOnline()) {
+            Msg.send(seller, "<green>" + buyer.getName() + " hat dein <white>" + pretty(offer.getOffered().getType())
+                    + " <green>gekauft: <gold>+" + economy.format(price) + "<green>.");
+        }
+    }
+
     // --------------------------------------------------------------- Pickups
 
     public void addPickup(UUID sellerId, ItemStack item) {
@@ -284,7 +360,8 @@ public class AuctionManager {
         inv.setItem(SLOT_BALANCE, control(Material.GOLD_NUGGET, "<gold>Dein Geld: <yellow>"
                 + economy.format(economy.getBalance(player.getUniqueId()))));
         inv.setItem(SLOT_HELP, control(Material.BOOK, "<aqua>So geht's",
-                "<white>Kaufen: <gray>auf ein Item klicken.",
+                "<white>Kaufen: <gray>Linksklick = Taler,",
+                "<gray>Rechtsklick = mit Spielerkoepfen (Kopfgeld).",
                 "<white>Verkaufen: <gray>Item in die Hand nehmen,",
                 "<gray>dann auf den <green>Smaragd<gray> klicken",
                 "<gray>oder <white>/ah <Preis><gray> eingeben.",
@@ -324,8 +401,11 @@ public class AuctionManager {
         lore.add(Msg.mm("<!italic><dark_gray>---------------"));
         if (offer.getSeller().equals(viewer.getUniqueId())) {
             lore.add(Msg.mm("<!italic><red>Klick: Angebot abbrechen"));
+        } else if (offer.isForMoney()) {
+            lore.add(Msg.mm("<!italic><green>Linksklick: mit Talern kaufen"));
+            lore.add(Msg.mm("<!italic><gold>Rechtsklick: mit Kopfgeld (Koepfen) bezahlen"));
         } else {
-            lore.add(Msg.mm("<!italic><green>Klick: kaufen"));
+            lore.add(Msg.mm("<!italic><green>Klick: tauschen"));
         }
         meta.lore(lore);
         icon.setItemMeta(meta);

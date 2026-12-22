@@ -75,15 +75,41 @@ economy:
 #   homes  : maximale Anzahl Homes
 #   icon   : Item im /rang-Menue
 #   secret : true = nicht im /rang-Menue sichtbar (nur ueber secret-rank-command kaufbar)
+#   abilities : Faehigkeiten des Rangs (alle: "alle"). Moeglich:
+#     werkbank (/werkbank), enderkiste (/ec), nachtsicht (/nachtsicht), todespunkt (/todespunkt),
+#     claimflug (/claimflug), spur (/spur), hut (/hut), feuerwerk (Join-Feuerwerk)
+# Admins vergeben Raenge mit: /rang give <Spieler> <Rang>  (auch prime/suprime, siehe premium:)
 ranks:
-  default: { price: 0,       claims: 0,  homes: 3 }
-  vip:     { price: 5000,    claims: 3,  homes: 5,  icon: EMERALD }
-  vipplus: { price: 15000,   claims: 5,  homes: 6,  icon: EMERALD_BLOCK }
-  mvp:     { price: 40000,   claims: 7,  homes: 7,  icon: DIAMOND }
-  mvpplus: { price: 75000,   claims: 9,  homes: 8,  icon: DIAMOND_BLOCK }
-  legende: { price: 100000,  claims: 12, homes: 9,  icon: NETHER_STAR }
-  admin:   { price: 1000000, claims: 10, homes: 10, icon: REDSTONE_BLOCK, secret: true }
-  owner:   { price: 0,       claims: 20, homes: 10, icon: GOLD_BLOCK }
+  default: { price: 0,       claims: 0,  homes: 3, abilities: [] }
+  vip:     { price: 5000,    claims: 3,  homes: 5,  icon: EMERALD,       abilities: [werkbank] }
+  vipplus: { price: 15000,   claims: 5,  homes: 6,  icon: EMERALD_BLOCK, abilities: [werkbank, enderkiste] }
+  mvp:     { price: 40000,   claims: 7,  homes: 7,  icon: DIAMOND,       abilities: [werkbank, enderkiste, nachtsicht] }
+  mvpplus: { price: 75000,   claims: 9,  homes: 8,  icon: DIAMOND_BLOCK, abilities: [werkbank, enderkiste, nachtsicht, todespunkt] }
+  legende: { price: 100000,  claims: 12, homes: 9,  icon: NETHER_STAR,   abilities: [werkbank, enderkiste, nachtsicht, todespunkt, claimflug] }
+  admin:   { price: 1000000, claims: 10, homes: 10, icon: REDSTONE_BLOCK, secret: true, abilities: [alle] }
+  owner:   { price: 0,       claims: 20, homes: 10, icon: GOLD_BLOCK,    abilities: [alle] }
+
+# Premium-Raenge fuer Echtgeld (/shop). Sie gelten ZUSAETZLICH zum normalen Rang.
+# Nach den Minecraft-Regeln (EULA / Usage Guidelines) duerfen fuer Echtgeld nur
+# kosmetische Vorteile verkauft werden - deshalb nur Abzeichen, Spur, Hut, Feuerwerk.
+# Bezahlt wird im Web-Shop (z. B. Tebex). Der Shop fuehrt nach dem Kauf auf der Konsole aus:
+#   rang give {username} prime     bzw.   rang give {username} suprime
+# Bei Rueckbuchung:  rang entfernen {username}
+premium:
+  # Link zum Web-Shop (leer = "Shop noch nicht eingerichtet").
+  store-url: ""
+  prime:
+    name: "Prime"
+    tag: "<aqua>✦</aqua> "
+    price: "4,99 €"
+    icon: AMETHYST_SHARD
+    abilities: [spur]
+  suprime:
+    name: "Suprime"
+    tag: "<gradient:#FF55FF:#FFAA00>✦✦</gradient> "
+    price: "9,99 €"
+    icon: NETHER_STAR
+    abilities: [spur, hut, feuerwerk]
 
 # Geheimer Befehl zum Kaufen eines versteckten Rangs (taucht nicht in Tab-Complete auf).
 secret-rank-command:

@@ -1,6 +1,7 @@
 package de.vigo.friendssmp.rank;
 
 import de.vigo.friendssmp.economy.EconomyManager;
+import de.vigo.friendssmp.perk.Ability;
 import de.vigo.friendssmp.util.Msg;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -30,7 +31,8 @@ public class RankManager {
 
     public static final String DEFAULT_ID = "default";
 
-    public record RankOffer(String id, long price, int claims, int homes, Material icon, boolean secret) {
+    public record RankOffer(String id, long price, int claims, int homes, Material icon, boolean secret,
+                            java.util.Set<Ability> abilities) {
         public boolean buyable() {
             return price > 0;
         }
@@ -62,11 +64,49 @@ public class RankManager {
                         Math.max(0, section.getInt(key + ".claims", 0)),
                         Math.max(0, section.getInt(key + ".homes", fallbackHomes)),
                         icon,
-                        section.getBoolean(key + ".secret", false)));
+                        section.getBoolean(key + ".secret", false),
+                        parseAbilities(section.getStringList(key + ".abilities"), key, logger)));
             }
         }
         RankOffer def = offers.get(DEFAULT_ID);
-        this.fallback = def != null ? def : new RankOffer(DEFAULT_ID, 0, 0, fallbackHomes, Material.STONE, false);
+        this.fallback = def != null ? def
+                : new RankOffer(DEFAULT_ID, 0, 0, fallbackHomes, Material.STONE, false, java.util.EnumSet.noneOf(Ability.class));
+    }
+
+    private static java.util.Set<Ability> parseAbilities(List<String> ids, String rank, Logger logger) {
+        java.util.Set<Ability> set = java.util.EnumSet.noneOf(Ability.class);
+        for (String id : ids) {
+            if (id.equalsIgnoreCase("alle") || id.equalsIgnoreCase("all")) {
+                set.addAll(java.util.EnumSet.allOf(Ability.class));
+                continue;
+            }
+            Ability a = Ability.byId(id);
+            if (a == null) {
+                logger.warning("Rang '" + rank + "': unbekannte Faehigkeit '" + id + "'.");
+            } else {
+                set.add(a);
+            }
+        }
+        return set;
+    }
+
+    public RanksBridge bridge() {
+        return bridge;
+    }
+
+    /** Alle in der config.yml bekannten Rang-IDs. */
+    public List<String> rankIds() {
+        return new ArrayList<>(offers.keySet());
+    }
+
+    /** Faehigkeiten des aktuellen Rangs. */
+    public java.util.Set<Ability> abilities(Player player) {
+        return perks(player).abilities();
+    }
+
+    /** Rang setzen (auch offline). */
+    public boolean giveRank(UUID player, String name, String rankId) {
+        return bridge.setRank(player, name, rankId.toLowerCase(Locale.ROOT));
     }
 
     // ------------------------------------------------------------ Vorteile
@@ -174,6 +214,9 @@ public class RankManager {
             lore.add(Msg.mm("<!italic><gray>Preis: <gold>" + economy.format(offer.price())));
             lore.add(Msg.mm("<!italic><gray>Homes: <white>" + offer.homes()));
             lore.add(Msg.mm("<!italic><gray>Chunk-Claims: <white>" + offer.claims()));
+            for (Ability a : offer.abilities()) {
+                lore.add(Msg.mm("<!italic><gray>Faehigkeit: <aqua>" + a.label() + " <dark_gray>(" + a.command() + ")"));
+            }
             lore.add(Msg.mm("<!italic><dark_gray>---------------"));
             if (weight < 0) {
                 lore.add(Msg.mm("<!italic><red>Nicht verfuegbar"));

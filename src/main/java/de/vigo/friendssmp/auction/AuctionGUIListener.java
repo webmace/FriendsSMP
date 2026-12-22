@@ -69,7 +69,11 @@ public class AuctionGUIListener implements Listener {
             default -> {
                 UUID offerId = auctionHolder.offerAt(slot);
                 if (offerId != null) {
-                    auctions.buy(player, offerId);
+                    if (event.isRightClick()) {
+                        auctions.buyWithHeads(player, offerId);
+                    } else {
+                        auctions.buy(player, offerId);
+                    }
                     auctions.openMenu(player, auctionHolder.getPage());
                 }
             }
